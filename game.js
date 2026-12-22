@@ -122,7 +122,7 @@ addEventListener('keydown',e=>{if(!G||$('game').hidden)return;if(e.key==='Escape
  if(!$('ans').hidden){if(e.key==='Enter'||e.code==='Space'){e.preventDefault();if(!e.repeat)ansNext()}return}
  if(e.key==='Enter'||e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();if(!e.repeat)fire();return}
  if(e.code==='Backspace'){e.preventDefault();return del()}
- if(e.code==='Space'){e.preventDefault();if(!e.repeat)hint();return}
+ if(e.code==='Space'){e.preventDefault();if(!e.repeat)fire();return} // スペースキーもエンターと同じ「うつ」
  if(S.kb==='k'){const m=JIS[e.code];if(m){e.preventDefault();add(m[e.shiftKey?1:0])}return}
  let k=e.key.length===1?e.key.toLowerCase():/^Key[A-Z]$/.test(e.code)?e.code[3].toLowerCase():e.code==='Minus'?'-':'';
  if(/^[a-z'-]$/.test(k)){e.preventDefault();add(k)}});
