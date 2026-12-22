@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>漢字ビーム</title>
-<meta name="claude:search" content="漢字の読みを入力して、妖怪が投げてくる言葉を飛行機のビームで撃ち落とす漢字読みシューティングゲーム。言葉は時間がたつと消えていく。10問のステージ、5分のチャレンジ、時間制限なしの練習、自作問題。答えるたびに言葉の意味が出る。経験値で飛行機が増え、メダルで飾りのガチャが回せる。小学1〜6年・中学・難読。ローマ字、かな、声、画面の五十音で答えられる。学級コードを入れると記録が先生に届き、先生用画面で得点・順位・伸び・間違えた漢字を見られる。">
+<meta name="claude:search" content="妖怪がビームのように吐き出す漢字の問題文を読み、【】の言葉の読みを入力して、飛行機のビームで撃ち返す漢字読みシューティングゲーム。正しく読むたびに妖怪のHPが減り、0でたおせる。問題は光村図書の小1〜小6の単元順で、最近勉強した単元を選ぶと習っていない漢字は出ない。ステージ、5分のチャレンジ、時間制限なしの練習。答えるたびに言葉の意味が出る。経験値で飛行機が増え、メダルで飾りのガチャが回せる。ローマ字、かな、声、画面の五十音で答えられる。学級コードを入れると記録が先生に届き、先生用画面で得点・順位・伸び・間違えた漢字を見られる。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Klee+One:wght@600&display=swap">
 <style>
 :root{color-scheme:light;--ink:#17131f;--y:#ffe14a;--red:#ff3b30;--dk:#17131fd9;--T:"Dela Gothic One","Hiragino Sans","BIZ UDPGothic",sans-serif;--K:"Klee One","UD Digi Kyokasho N-R","UD デジタル 教科書体 NK-R","Hiragino Sans",serif}
@@ -33,22 +33,22 @@ h1{margin:0;font-size:clamp(38px,8vw,84px);line-height:1;transform:skewX(-8deg) 
 .ar{position:absolute;z-index:2;top:calc(1vh + min(13.5vh,130px) - 26px);width:56px;height:88px;padding:0;font-size:26px;background:var(--dk)}.ar.l{left:10px}.ar.r{right:10px}
 #set{background:var(--dk);padding:10px 16px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:auto auto auto auto;gap:6px 18px;align-items:end;font-size:15px;justify-content:start}
 #set label,#set legend{display:block;font-size:13px;padding:0}#set fieldset{border:0;margin:0;padding:0}.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{padding:2px 10px;min-width:44px;border-width:2px;white-space:nowrap}
-#set .wide{grid-column:1/-1}
+#set .wide{grid-column:1/-1}#set .u{grid-column:span 3}#unit{width:min(100%,480px);background:#fff;color:var(--ink);border-width:2px}#pn{display:block;font-size:13px;font-weight:400}
 #me{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#me input{width:8.5em;letter-spacing:.08em;background:#fff;color:var(--ink);border-width:2px;text-transform:uppercase}#me select{background:#fff;color:var(--ink);border-width:2px;padding:2px 6px}#cmsg{font-size:14px;font-weight:400}
 #cred{grid-column:1/-1;font-size:13px;font-weight:400;margin:0;opacity:.85}
-@media(max-width:820px){#set{grid-template-columns:1fr 1fr}#set fieldset:first-child{grid-column:1/-1}#set .seg button{flex:1;padding:2px 4px}.ar{width:44px;height:64px;top:calc(1vh + min(13.5vh,130px) - 20px)}#top{padding:20px 12px 2px}#medal{font-size:13px;min-width:0}}
+@media(max-width:820px){#set{grid-template-columns:1fr 1fr}#set fieldset:first-child,#set .u{grid-column:1/-1}#set .seg button{flex:1;padding:2px 4px}.ar{width:44px;height:64px;top:calc(1vh + min(13.5vh,130px) - 20px)}#top{padding:20px 12px 2px}#medal{font-size:13px;min-width:0}}
 @media(max-width:480px){.seg button{padding:2px 0!important;font-size:13px}}
 @media(max-height:620px){#cards button{height:min(34vh,200px)}#cards .d{padding:6px 30px 8px}}
 </style>
 <main id="home" class="v"><div id="top"><h1 class="t">漢字<b>ビーム</b></h1><div id="medal"></div></div>
 <div id="mid"><button class="ar l" aria-label="前のモード">◀</button><div id="cards">
-<button data-m="stage" style="--c:#ff7a1a"><span class="b t">10</span><span class="n t">ステージ</span><span class="d">妖怪が投げる言葉を10問読めばクリア1。全問正解でクリア2。</span></button>
+<button data-m="stage" style="--c:#ff7a1a"><span class="b t">10</span><span class="n t">ステージ</span><span class="d">妖怪が吐き出す問題を読んで、HPを0にすればクリア。1回もまちがえないとクリア2。</span></button>
 <button data-m="chal" style="--c:#d8264e"><span class="b t">5:00</span><span class="n t">チャレンジ</span><span class="d" id="bestTxt"></span></button>
-<button data-m="prac" style="--c:#2a9d4e"><span class="b t">∞</span><span class="n t">練習</span><span class="d">時間制限なし。言葉は消えないので、じっくり読める。</span></button>
-<button data-m="own" style="--c:#c08a12"><span class="b t" id="ownB"></span><span class="n t">じさく</span><span class="d">自分で作った問題で遊ぶ。</span></button>
+<button data-m="prac" style="--c:#2a9d4e"><span class="b t">∞</span><span class="n t">練習</span><span class="d">時間制限なし。問題は消えないので、じっくり読める。</span></button>
 <button data-m="gacha" style="--c:#e0457f"><span class="b t" id="gaB"></span><span class="n t">ガチャ</span><span class="d">メダル10まいで1回。飛行機につける飾りが出る。</span></button>
 <button data-m="plane" style="--c:#3569e0"><span class="b t" id="plB"></span><span class="n t">ひこうき</span><span class="d">経験値がたまると、新しい飛行機に乗れる。</span></button></div><button class="ar r" aria-label="次のモード">▶</button></div>
-<div id="set"><fieldset><legend>問題</legend><div class="seg" id="s-lv"></div></fieldset>
+<div id="set"><fieldset><legend>学年</legend><div class="seg" id="s-gr"></div></fieldset>
+<div class="u"><label for="unit">最近勉強した単元（えらばなくてもOK）</label><select id="unit"></select><span id="pn"></span></div>
 <fieldset><legend>速さ</legend><div class="seg" id="s-sp"></div></fieldset>
 <fieldset><legend>答え方</legend><div class="seg" id="s-kb"></div></fieldset>
 <fieldset><legend>五十音ボード</legend><div class="seg" id="s-bd"></div></fieldset>
@@ -70,11 +70,6 @@ h1{margin:0;font-size:clamp(38px,8vw,84px);line-height:1;transform:skewX(-8deg) 
 .note{font-size:14px;font-weight:400}
 </style>
 <main id="pick" class="v" hidden><div class="in"><button data-home>◀ もどる</button><h2 class="t" id="pickT"></h2><p id="pickN" style="margin:0"></p><div id="list1"></div></div></main>
-<main id="editor" class="v" hidden><div class="sheet"><h2>自分で問題を作る</h2>
-<p style="margin-top:0">1行に1問、「漢字 読み」の順に書きます。読みが2つあるときは「/」で区切ります。</p>
-<label for="own">問題</label><textarea id="own" spellcheck="false" placeholder="修学旅行 しゅうがくりょこう&#10;明日 あした/あす"></textarea>
-<p id="ownmsg" role="status"></p><p class="note">問題はこの端末のブラウザだけに保存されます。ほかの端末で使うときは、文を写して貼りつけてください。意味は出ません。</p>
-<div class="row2"><button data-home>もどる</button><button id="ownstage" class="go">ステージで遊ぶ</button><button id="ownprac">練習で遊ぶ</button></div></div></main>
 <main id="codes" class="v" hidden><div class="sheet"><h2>記録コード</h2><p id="codesnote"></p>
 <textarea id="code2" readonly aria-label="まとめた記録コード" style="height:110px;font-size:13px;word-break:break-all"></textarea>
 <div class="row2" style="margin-top:8px"><button id="copy2">コピー</button><button data-home>もどる</button></div></div></main>
@@ -93,10 +88,12 @@ h1{margin:0;font-size:clamp(38px,8vw,84px);line-height:1;transform:skewX(-8deg) 
 #game{pointer-events:none;overflow:hidden;display:flex;flex-direction:column}#game>*{pointer-events:auto}
 #stage{position:relative;flex:1;pointer-events:none}#stage>*{pointer-events:auto}
 #hud{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none}#hud>*{pointer-events:auto}#hud button{min-height:40px;padding:0 12px;border-radius:99px;border-width:2px;font-size:15px}
+#yhp{display:flex;align-items:center;gap:8px;background:var(--dk);border-radius:99px;padding:3px 14px;font-size:15px;min-width:min(46vw,380px)}#yhp div{flex:1;height:14px;min-width:80px;background:#3a3644;border:2px solid #fff;border-radius:9px;overflow:hidden}#yhp i{display:block;height:100%;background:linear-gradient(#ff7a6b,#ff3b30);transition:width .3s}#yhp b{white-space:nowrap;font-size:14px}
 #trk{display:flex;gap:2px;background:#fff;border-radius:99px;padding:4px 10px}#trk i{font:400 15px/24px var(--T);width:24px;text-align:center;background:#3a3644;color:#fff;font-style:normal;transform:skewX(-10deg)}#trk i.on{background:#ff7a1a}#trk i.ng{background:#a9a5b3}#trk i.now{outline:3px solid var(--red)}
 #tag{background:var(--dk);border-radius:99px;padding:4px 16px;margin-left:auto;font-size:15px;white-space:nowrap}#sc{background:var(--dk);border-radius:99px;padding:4px 14px;font-size:15px;white-space:nowrap}#sc b{font-size:20px;color:var(--y)}
 #life{font-size:26px;line-height:1;color:var(--red);-webkit-text-stroke:.16em #fff;paint-order:stroke fill;letter-spacing:3px;white-space:nowrap}#life.c{color:#fff;font-family:var(--T);font-weight:400;-webkit-text-stroke:.2em var(--ink);font-size:34px;font-variant-numeric:tabular-nums;letter-spacing:0}
-#card{position:absolute;left:0;top:0;white-space:nowrap;background:#fff;color:var(--ink);border:5px solid var(--ink);border-radius:12px;padding:.02em .28em .06em;font:600 60px/1.2 var(--K);will-change:transform,opacity;pointer-events:none!important;box-shadow:0 0 0 4px #fff,0 8px 0 4px #0005}
+#card{position:absolute;left:0;top:0;width:max-content;max-width:min(94vw,980px);text-wrap:balance;text-align:center;background:#fff;color:var(--ink);border:5px solid var(--ink);border-radius:12px;padding:.15em .5em .2em;font:600 40px/1.45 var(--K);will-change:transform,opacity;pointer-events:none!important;box-shadow:0 0 0 4px #fff,0 8px 0 4px #0005}
+#card b{font-weight:600;font-size:1.45em;color:#d8213a;border-bottom:.08em solid #d8213a;margin:0 .05em}
 #ctime{position:absolute;left:8%;right:8%;bottom:-.55em;height:.16em;background:#0004;border-radius:9px;overflow:hidden}#ctime i{display:block;height:100%;background:var(--y);transform-origin:left}
 #msg{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);width:max-content;max-width:94%;text-align:center;font-size:clamp(24px,5vw,44px);line-height:1.25;pointer-events:none!important}
 #pop{position:absolute;left:0;right:0;top:18%;text-align:center;pointer-events:none!important;white-space:nowrap;line-height:1.05;transform:skewX(-8deg);font-size:clamp(40px,8vw,90px)}#pop small{display:block;font-size:.36em;line-height:1.4}#pop.a{animation:pp .35s cubic-bezier(.2,2,.5,1)}@keyframes pp{from{transform:skewX(-8deg) scale(.2);opacity:0}}
@@ -114,11 +111,13 @@ h1{margin:0;font-size:clamp(38px,8vw,84px);line-height:1;transform:skewX(-8deg) 
 #ans{position:absolute;inset:0;z-index:5;background:#17131f8c;display:grid;place-items:center;overflow:auto;padding:12px;cursor:pointer}
 #ans>div{width:min(100%,760px);background:#17131fed;border:4px solid #fff;border-radius:18px;padding:16px 22px;display:grid;gap:4px}
 #ans h3{margin:0;font-size:clamp(22px,3.4vw,34px);line-height:1.3}
+#ans .sn{font:600 clamp(18px,2.6vw,26px)/1.5 var(--K);color:#fff}#ans .sn b,#list .sn b{color:var(--y);font-weight:600}
 #ans .big{font:600 clamp(44px,8vw,84px)/1.15 var(--K);color:var(--y)}#ans .rd{font-size:clamp(20px,2.8vw,28px)}#ans .im{font-size:clamp(18px,2.4vw,24px);line-height:1.55;border-top:2px solid #fff5;padding-top:8px;margin-top:6px}#ans button{font:400 24px/1.4 var(--T);min-height:56px;margin-top:8px}
 #pause{position:fixed;inset:0;z-index:9;background:#17131fc0;display:grid;place-items:center}#pause>div{background:#fff;color:var(--ink);border-radius:16px;padding:22px;width:min(90%,360px);display:grid;gap:10px;text-align:center}#pause button{color:#fff}
-@media(max-width:520px){#trk{padding:3px 6px;gap:1px}#trk i{width:19px;font-size:12px;line-height:20px}#hud{gap:5px}#hud button{padding:0 9px;font-size:14px;min-height:38px}#tag{display:none}#life{margin-left:auto;font-size:21px;letter-spacing:0}}
+@media(max-width:520px){#yhp{display:flex;align-items:center;gap:8px;background:var(--dk);border-radius:99px;padding:3px 14px;font-size:15px;min-width:min(46vw,380px)}#yhp div{flex:1;height:14px;min-width:80px;background:#3a3644;border:2px solid #fff;border-radius:9px;overflow:hidden}#yhp i{display:block;height:100%;background:linear-gradient(#ff7a6b,#ff3b30);transition:width .3s}#yhp b{white-space:nowrap;font-size:14px}
+#trk{padding:3px 6px;gap:1px}#trk i{width:19px;font-size:12px;line-height:20px}#hud{gap:5px}#hud button{padding:0 9px;font-size:14px;min-height:38px}#tag{display:none}#life{margin-left:auto;font-size:21px;letter-spacing:0}}
 </style>
-<main id="game" class="v" hidden><div id="stage"><div id="hud"><button id="quit">やめる</button><div id="trk"></div><span id="tag"></span><span id="sc"></span><span id="life"></span></div>
+<main id="game" class="v" hidden><div id="stage"><div id="hud"><button id="quit">やめる</button><div id="yhp"><span id="yname"></span><div><i id="yhpb"></i></div><b id="yhpn"></b></div><span id="tag"></span><span id="sc"></span><span id="life"></span></div>
 <div id="card" hidden><span id="cw"></span><div id="ctime"><i></i></div></div><div id="pop" class="t"></div><div id="msg" class="t" role="status" aria-live="polite"></div><div id="band"></div>
 <section id="ans" hidden></section></div>
 <div id="panel"><div id="bar"><button id="mic" hidden>話して答える</button><div id="buf"></div><button id="hint">ヒント</button><button id="pass">パス</button><button id="del">けす</button><button id="fire" class="go">うつ</button></div><div id="board"></div></div>
@@ -129,7 +128,7 @@ h1{margin:0;font-size:clamp(38px,8vw,84px);line-height:1;transform:skewX(-8deg) 
 #got{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:center}#got div{background:#fff;color:var(--ink);border:5px solid var(--y);border-radius:18px;padding:8px 18px}#got img{width:160px;display:block;margin:auto}
 #eb{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:14px 0}#eb button{min-height:54px;font-size:18px}
 #recbox{max-width:640px;margin:0 auto 10px;background:var(--dk);border-radius:12px;padding:8px 14px;font-size:15px;font-weight:400}#recbox textarea{width:100%;height:64px;font-size:12px;word-break:break-all;border-radius:8px;-webkit-user-select:text;user-select:text}
-#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;padding:0;list-style:none;text-align:left}#list li{background:var(--dk);border-radius:12px;padding:10px 12px;line-height:1.45;font-size:15px;font-weight:400}#list strong{font:600 34px/1.2 var(--K);display:block}#list .y{color:var(--y);font-weight:700;font-size:17px}#list .ng{border:3px solid #ff8a7a}#list .ng .y::before{content:"もう一度　";color:#ffb3a8}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;padding:0;list-style:none;text-align:left}#list li{background:var(--dk);border-radius:12px;padding:10px 12px;line-height:1.45;font-size:15px;font-weight:400}#list strong{font:600 34px/1.2 var(--K);display:block}#list .y{color:var(--y);font-weight:700;font-size:17px}#list .sn{font:600 15px/1.5 var(--K);opacity:.85;margin-top:4px}#list .ng{border:3px solid #ff8a7a}#list .ng .y::before{content:"もう一度　";color:#ffb3a8}
 </style>
 <main id="end" class="v" hidden><div class="in"><h2 id="ttl" class="t"></h2><div id="sum"></div><div id="got"></div>
 <div id="recbox" hidden><p id="codenote" style="margin:0 0 4px"></p><textarea id="code" readonly aria-label="記録コード" hidden></textarea><button id="copy" hidden>コピー</button></div>
@@ -181,5 +180,5 @@ h1{margin:0;font-size:clamp(38px,8vw,84px);line-height:1;transform:skewX(-8deg) 
 <h3>記録を消す</h3><p class="note" style="margin-top:0">いま一覧に出ている記録（組・期間で絞りこんだ分）を消します。消した記録はもとに戻せません。</p>
 <button id="tclear" class="danger">表示中の記録を消す</button>
 </div></main>
-<script src="words.js"></script><script src="imi.js"></script><script src="art.js"></script><script src="game.js"></script><script src="sensei.js"></script>
+<script src="mondai.js"></script><script src="art.js"></script><script src="game.js"></script><script src="sensei.js"></script>
 </body></html>
