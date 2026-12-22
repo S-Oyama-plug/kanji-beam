@@ -3,10 +3,27 @@
 let REC=new Map(),tdb=null,mode='',sel='',busy=false,TK='';
 const tstat=t=>$('tstat').textContent=t;
 const fmt=(t,time=true)=>{const d=new Date(t*1000),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())}`+(time?` ${p(d.getHours())}:${p(d.getMinutes())}`:'')};
+/* ---- 今日の参加コード（先生がボタンで出す。その日だけ使える） ---- */
+let DC={},DAY='';
+const OLD='受け取り口のプログラムが古いままです。手順書の「参加コード方式に切りかえる」のとおり、Code.gs を入れかえてデプロイを新しいバージョンに更新してください。';
+$('dk').innerHTML=Array.from({length:9},(_,i)=>`<option${store.get('dk','1')==i+1?' selected':''}>${i+1}</option>`).join('');
+const dayJa=d=>{const[y,m,dd]=d.split('-').map(Number);return`${m}月${dd}日（${'日月火水木金土'[new Date(y,m-1,dd).getDay()]}）`};
+function drawCodes(){const ks=Object.keys(DC).sort((a,b)=>a-b),k=$('dk').value;$('dcodes').innerHTML=ks.map(c=>`<div>${c}組<b>${DC[c]}</b></div>`).join('');
+ $('dbig').disabled=$('dnew').disabled=!DC[k];$('dmsg').textContent=DAY?(ks.length?`${dayJa(DAY)}のコードです。`:`${dayJa(DAY)}のコードはまだ出していません。`):''}
+async function loadCodes(){$('daybox').hidden=false;try{const r=await api({a:'codes',t:TK});if(r.ok){DC=r.codes||{};DAY=r.day;drawCodes()}else $('dmsg').textContent=r.err==='bad'?OLD:''}catch{}}
+async function issue(renew){const c=$('dk').value;$('dmsg').textContent='コードを出しています…';
+ try{const r=await api({a:'issue',t:TK,c:+c,renew:!!renew});if(!r.ok){$('dmsg').textContent=r.err==='bad'?OLD:r.err==='key'?'先生用コードが違います。':'コードを出せませんでした。しばらくしてからもう一度押してください。';return}
+  DC[r.c]=r.code;DAY=r.day;drawCodes();$('dmsg').textContent=`${dayJa(r.day)}の${r.c}組のコードは ${r.code} です。`+(renew?'前のコードは使えなくなりました。':'')}
+ catch{$('dmsg').textContent='受け取り口につながりませんでした。通信を確かめてください。'}}
+$('dk').onchange=()=>{store.set('dk',$('dk').value);drawCodes()};
+$('dgo').onclick=()=>issue(false);
+$('dnew').onclick=()=>{if(confirm(`${$('dk').value}組の今日のコードを作り直しますか？いまのコードは使えなくなります。`))issue(true)};
+$('dbig').onclick=()=>{const c=$('dk').value;$('dft').textContent=`${dayJa(DAY)}　${c}組の参加コード`;$('dfc').textContent=DC[c];$('dfull').hidden=false;$('dclose').focus()};
+$('dclose').onclick=$('dfull').onclick=e=>{if(e.target===$('dfull')||e.target===$('dclose'))$('dfull').hidden=true};
 function openTeacher(){stopListen();G=null;show('teacher');if(!mode)initStore();render()}
 async function loadGas(){TK=$('tkey').value.trim();if(!TK)return tstat('先生用コードを入れて「開く」を押してください。');busy=true;tstat('記録を読みこんでいます…');
  try{const r=await api({a:'list',t:TK});if(!r.ok){tstat(r.err==='key'?'先生用コードが違います。スプレッドシートの「設定」シートのB1を確かめてください。':r.err==='locked'?'まちがいが続いたため、しばらく開けません。10分ほど待ってください。':'記録を読みこめませんでした。');if(r.err==='key')store.set('tkey','');busy=false;return}
-  store.set('tkey',TK);REC=new Map();for(const x of r.r){const v=valid(x);if(v)REC.set(v.i,v)}mode='gas';const d=new Date();tstat(`${d.getHours()}時${String(d.getMinutes()).padStart(2,'0')}分に読みこみました。記録は先生のGoogleスプレッドシートに保存されています。新しい記録を見るときは「最新にする」を押してください。`)}
+  store.set('tkey',TK);loadCodes();REC=new Map();for(const x of r.r){const v=valid(x);if(v)REC.set(v.i,v)}mode='gas';const d=new Date();tstat(`${d.getHours()}時${String(d.getMinutes()).padStart(2,'0')}分に読みこみました。記録は先生のGoogleスプレッドシートに保存されています。新しい記録を見るときは「最新にする」を押してください。`)}
  catch{tstat('受け取り口につながりませんでした。通信と、config.js のURLを確かめてください。')}busy=false;render()}
 $('tkeygo').onclick=$('treload').onclick=()=>{if(!busy)loadGas()};$('tkey').onkeydown=e=>{if(e.key==='Enter')$('tkeygo').click()};
 async function initStore(){if(EP){mode='wait';$('tkeybox').hidden=false;$('tkey').value=store.get('tkey','');if($('tkey').value)loadGas();else tstat('先生用コードを入れて「開く」を押してください。');return}

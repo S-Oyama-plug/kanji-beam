@@ -6,27 +6,24 @@
  * 最初に一度だけ、関数「setup」を実行してください。
  *
  * シート
- *   学級 … 学級コードと組の対応。先生が行を足して使う
+ *   今日のコード … 先生が先生用の画面で出した参加コード（6けたの数字）。その日だけ使える
  *   記録 … 児童から届いた記録（1回遊ぶごとに1行）
  *   設定 … 先生用コード（B1）。先生用の画面を開くときに入れる
+ *   学級 … 前の版で使っていた固定の学級コード。いまは使わない（残っていてもかまわない）
+ *
+ * Code.gs を書きかえたら「デプロイ」→「デプロイを管理」で、今のデプロイを新しいバージョンに更新する。
  */
 
-const SH_CLASS = '学級', SH_REC = '記録', SH_CONF = '設定';
+const SH_CLASS = '学級', SH_REC = '記録', SH_CONF = '設定', SH_DAY = '今日のコード';
+const VERSION = 4; // 4：参加コードを1日ごとに先生が出す方式
 const HEAD = ['記録ID', '学級コード', '組', '番号', '日時', '問題', '速さ', '得点', '正答数', '問題数', '最高連続', 'やり直し', '間違えた漢字', '受信日時'];
 const LV = { g1: '1年', g2: '2年', g3: '3年', g4: '4年', g5: '5年', g6: '6年', mix: '全学年', jh: '中学', hd: '難読', own: '自作' };
 const SP = { 0: '練習', 20: 'ゆっくり', 12: 'ふつう', 7: 'はやい' };
 
-/** 最初に一度だけ実行する。シートを作り、学級コードと先生用コードを1つずつ作る */
+/** 最初に一度だけ実行する。シートと先生用コードを作る */
 function setup() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let c = ss.getSheetByName(SH_CLASS);
-  if (!c) {
-    c = ss.insertSheet(SH_CLASS);
-    c.appendRow(['学級コード', '組', 'メモ']);
-    c.appendRow([newCode_(6), 1, '例：1組（組は1〜9の数字）']);
-    c.appendRow([newCode_(6), 2, '例：2組']);
-    c.setFrozenRows(1);
-  }
+  daySheet_();
   let r = ss.getSheetByName(SH_REC);
   if (!r) {
     r = ss.insertSheet(SH_REC);
@@ -39,15 +36,7 @@ function setup() {
     s.getRange('A1:B1').setValues([['先生用コード', newCode_(10)]]);
     s.getRange('A2').setValue('先生用の画面を開くときに入れるコードです。児童には教えないでください。変えるときはB1を書きかえます。');
   }
-  Logger.log('準備ができました。「学級」と「設定」のシートを確かめてください。');
-}
-
-/** 新しい学級コードを1つ作って「学級」シートに足す（組はあとで書きかえる） */
-function addClassCode() {
-  const c = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH_CLASS);
-  const code = newCode_(6);
-  c.appendRow([code, '', '組の数字を書いてください']);
-  Logger.log('学級コード ' + code + ' を足しました。');
+  Logger.log('準備ができました。「今日のコード」「記録」「設定」のシートを確かめてください。');
 }
 
 function newCode_(n) {
@@ -60,7 +49,7 @@ function newCode_(n) {
 /* ---------- 受け取り ---------- */
 
 function doGet() {
-  return out_({ ok: true, app: 'kanji-beam' });
+  return out_({ ok: true, app: 'kanji-beam', v: VERSION });
 }
 
 function doPost(e) {
@@ -73,6 +62,8 @@ function doPost(e) {
       case 'list': return out_(teacher_(q, list_));
       case 'add': return out_(teacher_(q, add_));
       case 'del': return out_(teacher_(q, del_));
+      case 'codes': return out_(teacher_(q, codes_));
+      case 'issue': return out_(teacher_(q, issue_));
       default: return out_({ ok: false, err: 'bad' });
     }
   } catch (err) {
@@ -85,18 +76,63 @@ function out_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
 
-/** 学級コード → 組。見つからなければ null */
-function findClass_(code) {
-  code = String(code || '').trim().toUpperCase();
-  if (!/^[A-Z0-9]{4,12}$/.test(code)) return null;
-  const v = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH_CLASS).getDataRange().getValues();
-  for (let i = 1; i < v.length; i++) {
-    if (String(v[i][0]).trim().toUpperCase() === code) {
-      const c = Number(v[i][1]);
-      return Number.isInteger(c) && c >= 1 && c <= 9 ? { k: code, c: c } : null;
-    }
+/* ---------- 今日の参加コード ---------- */
+
+/** 日本時間の今日の日付（例 2026-12-23） */
+function today_() { return Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd'); }
+
+function daySheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let d = ss.getSheetByName(SH_DAY);
+  if (!d) {
+    d = ss.insertSheet(SH_DAY);
+    d.appendRow(['日付', '組', '参加コード', '出した時刻']);
+    d.setFrozenRows(1);
   }
+  return d;
+}
+
+/** 今日出したコードの一覧 {組: コード} */
+function todayCodes_() {
+  const v = daySheet_().getDataRange().getDisplayValues(), t = today_(), m = {};
+  for (let i = 1; i < v.length; i++) if (v[i][0] === t && /^\d{6}$/.test(v[i][2])) m[Number(v[i][1])] = v[i][2];
+  return m;
+}
+
+/** 参加コード → 組。今日出したコードでなければ null */
+function findClass_(code) {
+  code = String(code || '').trim();
+  if (!/^\d{6}$/.test(code)) return null;
+  const m = todayCodes_();
+  for (const c in m) if (m[c] === code) return { k: code, c: Number(c) };
   return null;
+}
+
+function codes_() { return { ok: true, day: today_(), codes: todayCodes_() }; }
+
+/** 組の今日のコードを出す。もう出していればそれを返す。renew のときは作り直す */
+function issue_(q) {
+  const c = Number(q.c);
+  if (!int_(c, 1, 9)) return { ok: false, err: 'bad' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sh = daySheet_(), t = today_(), v = sh.getDataRange().getDisplayValues();
+    let row = 0;
+    const used = new Set();
+    for (let i = 1; i < v.length; i++) {
+      if (v[i][0] !== t) continue;
+      if (Number(v[i][1]) === c) row = i + 1; else used.add(v[i][2]);
+    }
+    if (row && !q.renew) return { ok: true, day: t, c: c, code: v[row - 1][2] };
+    let code;
+    do { code = String(Math.floor(Math.random() * 1e6)).padStart(6, '0'); } while (used.has(code) || (row && code === v[row - 1][2]));
+    const vals = [[t, c, code, new Date()]];
+    // 日付とコードは文字のまま保存する（日付に変わったり、0で始まるコードの0が消えたりしないように）
+    const rg = sh.getRange(row || sh.getLastRow() + 1, 1, 1, 4);
+    rg.setNumberFormats([['@', '0', '@', 'yyyy/MM/dd HH:mm']]).setValues(vals);
+    return { ok: true, day: t, c: c, code: code };
+  } finally { lock.releaseLock(); }
 }
 
 function check_(q) {
