@@ -15,7 +15,7 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(SR)OPT.kb.push(['v','声']);
 const S=Object.assign({gr:'3',unit:0,sp:'12',kb:'r',bd:matchMedia('(pointer:coarse)').matches?'1':'0',snd:'1'},store.get('set',{}));
 if(!S.v2){S.sp='12';S.v2=1} // 速さのはじめの値を「ふつう」にする（前の版で保存した値も一度だけそろえる）
-if(typeof S.snd==='boolean')S.snd=S.snd?'1':'0';if(!['20','12','7'].includes(S.sp))S.sp='12';if(!store.get('set',{}).gr&&/^g[1-6]$/.test(S.lv))S.gr=S.lv[1];if(!/^[1-6]$/.test(S.gr))S.gr='3';S.unit=+S.unit||0;if(S.unit>TANGEN['g'+S.gr].length)S.unit=0;if(!SR&&S.kb==='v')S.kb='r';delete S.pl;delete S.lv;
+if(typeof S.snd==='boolean')S.snd=S.snd?'1':'0';if(!['20','12','7'].includes(S.sp))S.sp='12';if(!store.get('set',{}).gr&&/^g[1-6]$/.test(S.lv))S.gr=S.lv[1];if(!/^([1-6]|jh|hd)$/.test(S.gr))S.gr='3';S.unit=+S.unit||0;if(!TANGEN['g'+S.gr]||S.unit>TANGEN['g'+S.gr].length)S.unit=0;if(!SR&&S.kb==='v')S.kb='r';delete S.pl;delete S.lv;
 const PR=Object.assign({xp:0,medal:0,used:0,clear:{},best:{},pl:0,item:{},eq:{},dup:0,day:''},store.get('prog',{}));
 const save=()=>{store.set('set',S);store.set('prog',PR)};
 const wallet=()=>PR.medal-PR.used,GACHA=10,PITY=3;
@@ -26,11 +26,13 @@ if(!hasPlane(PR.pl))PR.pl=0;
 
 /* ---- 問題 ---- */
 // 学年と「最近勉強した単元」までの問題を出す。少なすぎるときは前の学年の問題もまぜる
-const MIN=30,items=gr=>MONDAI['g'+gr].map(([u,s,w,y])=>({g:+gr,u,s,w,y:[y]}));
-function pool(gr,unit){let p=items(gr).filter(q=>!unit||q.u<=unit);if(p.length<MIN&&gr>1)p=p.concat(items(gr-1));return p}
+// 中学・難読は単元がなく、言葉だけを出す
+const MIN=30,KAN=gr=>/^[1-6]$/.test(gr),grName=gr=>gr=='jh'?'中学':gr=='hd'?'難読':gr+'年',
+ items=gr=>KAN(gr)?MONDAI['g'+gr].map(([u,s,w,y])=>({g:+gr,u,s,w,y:[y]})):WORDS2[gr].split(/\s+/).map(x=>{const[w,y]=x.split(':');return{g:gr,u:0,s:'【'+w+'】',w,y:y.split('/')}});
+function pool(gr,unit){let p=items(gr).filter(q=>!unit||q.u<=unit);if(p.length<MIN&&KAN(gr)&&gr>1)p=p.concat(items(gr-1));return p}
 function stages(gr,unit){const p=pool(gr,unit),L=[];for(let i=0;i<p.length;i+=10)L.push(p.slice(i,i+10));const z=L[L.length-1];if(L.length>1&&z.length<10)z.push(...p.slice(0,10-z.length));return L}
-const unitName=(gr,u)=>u?`${u}. ${TANGEN['g'+gr][u-1]} まで`:`${gr}年の漢字全部`;
-const mixed=(gr,unit)=>gr>1&&unit&&items(gr).filter(q=>q.u<=unit).length<MIN;
+const unitName=(gr,u)=>u?`${u}. ${TANGEN['g'+gr][u-1]} まで`:KAN(gr)?`${gr}年の漢字全部`:`${grName(gr)}の言葉全部`;
+const mixed=(gr,unit)=>KAN(gr)&&gr>1&&unit&&items(gr).filter(q=>q.u<=unit).length<MIN;
 const imi=w=>IMI[w]||'';
 const cardHTML=q=>esc(q.s).replace('【'+esc(q.w)+'】',`<b>${esc(q.w)}</b>`);
 
@@ -46,10 +48,10 @@ const SE={ok(){tone(1400,.18,'sawtooth',300);tone(160,.4,'triangle',40,.25,.12);
 
 /* ---- ホーム ---- */
 let homeW=0,G=null;
-function segs(){$('s-gr').innerHTML=[1,2,3,4,5,6].map(n=>`<button data-v="${n}" aria-pressed="${S.gr==n}">${n}年</button>`).join('');
+function segs(){$('s-gr').innerHTML=['1','2','3','4','5','6','jh','hd'].map(n=>`<button data-v="${n}" aria-pressed="${S.gr==n}">${grName(n)}</button>`).join('');
  for(const k of['sp','kb','bd','snd']){const L=k==='sp'?OPT.sp.slice(1):OPT[k];$('s-'+k).innerHTML=L.map(([v,n])=>`<button data-v="${v}" aria-pressed="${S[k]===v}">${n}</button>`).join('')}
- $('unit').innerHTML=`<option value="0">えらばない（${S.gr}年の漢字全部）</option>`+TANGEN['g'+S.gr].map((t,i)=>`<option value="${i+1}"${S.unit===i+1?' selected':''}>${i+1}. ${esc(t)} まで</option>`).join('');
- const n=pool(+S.gr,S.unit).length;$('pn').textContent=`${n}問`+(mixed(+S.gr,S.unit)?`（習った漢字が少ないので、${S.gr-1}年の問題もまぜます）`:'')}
+ $('unitbox').hidden=!KAN(S.gr);if(KAN(S.gr))$('unit').innerHTML=`<option value="0">えらばない（${S.gr}年の漢字全部）</option>`+TANGEN['g'+S.gr].map((t,i)=>`<option value="${i+1}"${S.unit===i+1?' selected':''}>${i+1}. ${esc(t)} まで</option>`).join('');
+ const n=pool(S.gr,S.unit).length;$('pn').textContent=`${n}問`+(mixed(S.gr,S.unit)?`（習った漢字が少ないので、${S.gr-1}年の問題もまぜます）`:'')}
 for(const k of['gr','sp','kb','bd','snd'])$('s-'+k).onclick=e=>{const b=e.target.closest('button');if(!b)return;if(k==='gr'&&S.gr!==b.dataset.v)S.unit=0;S[k]=b.dataset.v;save();home(true);$('s-'+k).querySelector(`[data-v="${S[k]}"]`).focus();if(k==='snd')tone(660,.1)};
 $('unit').onchange=e=>{S.unit=+e.target.value;save();home(true)};
 const bkey=()=>S.gr+'-'+S.unit;
@@ -59,11 +61,11 @@ function home(keep){G=null;paused=false;stopListen();show('home');if(!keep)homeW
  segs();const bk=PR.best[bkey()];$('bestTxt').textContent=`5分で何問読めるか、自己ベストに挑戦。${bk?`いまのベストは${bk}問。`:''}`;
  $('gaB').textContent=`${kinds()}/${LAST}`;$('plB').textContent=`${PLANES.filter((p,i)=>hasPlane(i)).length}/${PLANES.length}`}
 $('cards').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;tone(500,.05);const m=b.dataset.m;
- if(m==='stage')pickStage(+S.gr,S.unit);else if(m==='chal')start('chal',{});else if(m==='prac')start('prac',{});else if(m==='gacha')gacha();else if(m==='plane')planes()};
+ if(m==='stage')pickStage(S.gr,S.unit);else if(m==='chal')start('chal',{});else if(m==='prac')start('prac',{});else if(m==='gacha')gacha();else if(m==='plane')planes()};
 for(const[c,d]of[['l',-1],['r',1]])document.querySelector('.ar.'+c).onclick=()=>{const cards=$('cards'),L=[...cards.children],m=cards.scrollLeft+cards.clientWidth/2,i=L.reduce((a,b,j)=>Math.abs(b.offsetLeft+b.offsetWidth/2-m)<Math.abs(L[a].offsetLeft+L[a].offsetWidth/2-m)?j:a,0),t=L[(i+d+L.length)%L.length];cards.scrollTo({left:t.offsetLeft+t.offsetWidth/2-cards.clientWidth/2,behavior:calm?'auto':'smooth'})};
 
 /* ---- ステージをえらぶ ---- */
-function pickStage(gr,unit){const L=stages(gr,unit);if(!L.length)return home();show('pick');$('pickT').textContent=`ステージ　${gr}年`;$('list1').className='s';
+function pickStage(gr,unit){const L=stages(gr,unit);if(!L.length)return home();show('pick');$('pickT').textContent=`ステージ　${grName(gr)}`;$('list1').className='s';
  $('pickN').textContent=`${unitName(gr,unit)}　${L.length}ステージ。どこからでも遊べるよ。速さ：${label('sp',S.sp)}`+(mixed(gr,unit)?`　${gr-1}年の問題もまざるよ。`:'');
  $('list1').innerHTML=L.map((s,i)=>{const c=PR.clear[gr+'-'+unit+'-'+i]||0;return`<button data-i="${i}" class="${c?'c'+c:''}"><span class="no t">${i+1}</span>${ST[i%5].n}<br><b>${c?'クリア'+c:'まだ'}</b><small>妖怪のHP ${s.length}</small></button>`}).join('');
  $('list1').onclick=e=>{const b=e.target.closest('[data-i]');if(b)start('stage',{gr,unit,stage:+b.dataset.i})}}
@@ -158,7 +160,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&!$('gam
 // 消えた言葉やパスした言葉は、ステージと練習ではあとでもう一度出る。
 let lastStart=null;
 const say=(t,d=0)=>{$('msg').textContent=t||'';if(G)G.mt=d},pop=(t,c='#fff',sm='')=>{const p=$('pop');p.innerHTML=t+(sm?`<small>${sm}</small>`:'');p.style.color=c;p.style.fontSize=`clamp(28px,${Math.min(8,96/[...t].length)}vw,90px)`;p.className='t';void p.offsetWidth;p.className='t a';if(G)G.pt=1.1};
-function start(mode,o){const gr=o.gr||+S.gr,unit=o.unit??S.unit;let q;
+function start(mode,o){const gr=o.gr||S.gr,unit=o.unit??S.unit;let q;
  if(mode==='stage')q=shuffle(stages(gr,unit)[o.stage]||[]);else if(o.list)q=shuffle(o.list);else q=shuffle(pool(gr,unit));
  if(!q.length)return home();if(mode==='prac'&&!o.list)q=q.slice(0,10);
  lastStart=[mode,o];stopListen();
@@ -277,7 +279,7 @@ async function flush(showIt){if(!EP||flushing)return;const q=store.get('q',[]);i
 if(EP)setTimeout(()=>flush(false),1500);
 function sendRecord(g,ok){$('recbox').hidden=true;$('code').value='';if(g.mode==='prac'||!g.done.length)return;
  const id=(EP?ME.k&&ME.c:ME.c)&&ME.b;if(!id){codeOut(EP?'ホームで学級コードと出席番号を入れると、記録が先生に届きます。':'ホームで組と出席番号を選ぶと、記録コードが出ます。');return}
- const r={i:Date.now().toString(36)+Math.random().toString(36).slice(2,6),c:+ME.c,b:+ME.b,t:Math.round(Date.now()/1000),l:'g'+g.gr,s:g.mode==='chal'?0:+S.sp,p:Math.min(1e6,g.score),o:Math.min(100,ok),n:Math.min(100,g.done.length),m:Math.min(100,g.max),x:[...new Set(g.done.filter(d=>!d.ok||d.miss).map(d=>d.w))].filter(w=>w.length<=10).slice(0,30),r:0};
+ const r={i:Date.now().toString(36)+Math.random().toString(36).slice(2,6),c:+ME.c,b:+ME.b,t:Math.round(Date.now()/1000),l:KAN(g.gr)?'g'+g.gr:g.gr,s:g.mode==='chal'?0:+S.sp,p:Math.min(1e6,g.score),o:Math.min(100,ok),n:Math.min(100,g.done.length),m:Math.min(100,g.max),x:[...new Set(g.done.filter(d=>!d.ok||d.miss).map(d=>d.w))].filter(w=>w.length<=10).slice(0,30),r:0};
  const all=store.get('rec',[]);all.push(r);store.set('rec',all.slice(-100));$('code').value=enc([r]);
  if(EP){codeOut('先生に記録を送っています…');const q=store.get('q',[]);q.push(r);store.set('q',q.slice(-100));flush(true)}else codeOut(`${ME.c}組${ME.b}番の記録です。コピーして先生に送ってください。`,$('code').value)}
 const sum=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return(h>>>0).toString(36)};

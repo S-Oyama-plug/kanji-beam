@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>漢字ビーム</title>
-<meta name="claude:search" content="妖怪がビームのように吐き出す漢字の問題文を読み、【】の言葉の読みを入力して、飛行機のビームで撃ち返す漢字読みシューティングゲーム。正しく読むたびに妖怪のHPが減り、0でたおせる。問題は光村図書の小1〜小6の単元順で、最近勉強した単元を選ぶと習っていない漢字は出ない。ステージ、5分のチャレンジ、時間制限なしの練習。答えるたびに言葉の意味が出る。経験値で飛行機が増え、メダルで飾りのガチャが回せる。ローマ字、かな、声、画面の五十音で答えられる。学級コードを入れると記録が先生に届き、先生用画面で得点・順位・伸び・間違えた漢字を見られる。">
+<meta name="claude:search" content="妖怪がビームのように吐き出す漢字の問題文を読み、【】の言葉の読みを入力して、飛行機のビームで撃ち返す漢字読みシューティングゲーム。正しく読むたびに妖怪のHPが減り、0でたおせる。問題は光村図書の小1〜小6の単元順で、最近勉強した単元を選ぶと習っていない漢字は出ない。中学と難読の言葉もある。ステージ、5分のチャレンジ、時間制限なしの練習。答えるたびに言葉の意味が出る。経験値で飛行機が増え、メダルで飾りのガチャが回せる。ローマ字、かな、声、画面の五十音で答えられる。学級コードを入れると記録が先生に届き、先生用画面で得点・順位・伸び・間違えた漢字を見られる。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Klee+One:wght@600&display=swap">
 <style>
 :root{color-scheme:light;--ink:#17131f;--y:#ffe14a;--red:#ff3b30;--dk:#17131fd9;--T:"Dela Gothic One","Hiragino Sans","BIZ UDPGothic",sans-serif;--K:"Klee One","UD Digi Kyokasho N-R","UD デジタル 教科書体 NK-R","Hiragino Sans",serif}
@@ -48,7 +48,7 @@ h1{margin:0;font-size:clamp(38px,8vw,84px);line-height:1;transform:skewX(-8deg) 
 <button data-m="gacha" style="--c:#e0457f"><span class="b t" id="gaB"></span><span class="n t">ガチャ</span><span class="d">メダル10まいで1回。飛行機につける飾りが出る。</span></button>
 <button data-m="plane" style="--c:#3569e0"><span class="b t" id="plB"></span><span class="n t">ひこうき</span><span class="d">経験値がたまると、新しい飛行機に乗れる。</span></button></div><button class="ar r" aria-label="次のモード">▶</button></div>
 <div id="set"><fieldset><legend>学年</legend><div class="seg" id="s-gr"></div></fieldset>
-<div class="u"><label for="unit">最近勉強した単元（えらばなくてもOK）</label><select id="unit"></select><span id="pn"></span></div>
+<div class="u" id="unitbox"><label for="unit">最近勉強した単元（えらばなくてもOK）</label><select id="unit"></select><span id="pn"></span></div>
 <fieldset><legend>速さ</legend><div class="seg" id="s-sp"></div></fieldset>
 <fieldset><legend>答え方</legend><div class="seg" id="s-kb"></div></fieldset>
 <fieldset><legend>五十音ボード</legend><div class="seg" id="s-bd"></div></fieldset>
@@ -180,5 +180,5 @@ h1{margin:0;font-size:clamp(38px,8vw,84px);line-height:1;transform:skewX(-8deg) 
 <h3>記録を消す</h3><p class="note" style="margin-top:0">いま一覧に出ている記録（組・期間で絞りこんだ分）を消します。消した記録はもとに戻せません。</p>
 <button id="tclear" class="danger">表示中の記録を消す</button>
 </div></main>
-<script src="mondai.js?v=4"></script><script src="art.js?v=4"></script><script src="game.js?v=4"></script><script src="sensei.js?v=4"></script>
+<script src="mondai.js?v=5"></script><script src="mondai2.js?v=5"></script><script src="art.js?v=5"></script><script src="game.js?v=5"></script><script src="sensei.js?v=5"></script>
 </body></html>
