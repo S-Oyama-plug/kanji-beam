@@ -171,7 +171,7 @@ function intro(){G.ph='intro';G.t=0;G.hp=G.hpMax;G.cur=null;$('card').hidden=tru
  const s=ST[G.world];pop(G.mode==='stage'?`ステージ${G.stage+1}`:G.mode==='chal'?`${G.kills?'つぎの妖怪':'スタート'}`:'練習',G.mode==='prac'?'#8fe39b':'#ffe14a',`${s.n}　${s.y}があらわれた！`);hud()}
 function nextQ(){stopListen();if(G.hp<=0)return ko();
  G.qi++;if(G.qi>=G.q.length){G.q=shuffle(G.q);G.qi=0}G.cur={...G.q[G.qi]};
- buf='';G.hint=0;G.p=0;G.t=0;G.ph='play';G.miss=0;G.cx=null;$('cw').innerHTML=cardHTML(G.cur);$('card').hidden=false;$('card').style.opacity=1;say('');drawBuf();tone(240,.35,'sawtooth',900,.06);hud()}
+ buf='';G.hint=0;G.p=0;G.t=0;G.ph='play';G.miss=0;G.ax=W*(.3+rnd(.4));G.ad=rnd(1)<.5?-1:1;$('cw').innerHTML=cardHTML(G.cur);$('card').hidden=false;$('card').style.opacity=1;say('');drawBuf();tone(240,.35,'sawtooth',900,.06);hud()}
 function hint(){if(!playing())return;G.hint=Math.min(G.hint+1,G.cur.y[0].length);buf='';drawBuf()}
 function fire(){if(!playing()||!buf)return;const q=G.cur,a=[read(buf),read(buf,true)],hitY=q.y.find(y=>a.includes(y));
  if(!hitY){G.miss=1;G.combo=0;buf='';beam={t:0,miss:1,s:rnd(1)<.5?-1:1};SE.ng();say('おしい、ちがう読み！',1.2);hud();return}
@@ -218,8 +218,14 @@ function finish(clear,quit){stopListen();const g=G;G=null;paused=false;$('pause'
 /* ---- 絵の動き ---- */
 let prev=0,px=0;
 const YB=['#ffb02e','#7af0ff','#b6ff5a','#c9e6ff','#ff3b6b'];// 妖怪が吐くビームの色（世界ごと）
-function ypos(SH){const s=Math.min(W,SH)*.12;let y=SH*.24,x=W/2+(calm?0:Math.sin(T*.7)*W*.18);
- if(G&&G.ph==='intro')y=-s*1.6+(SH*.24+s*1.6)*Math.min(1,G.t/1.1)**.6;return{x:x+(G?G.yx:0),y,s}}
+// 妖怪は問題ごとに、さっと出てきて問題をビームで吐き出し、さっと去る（vis:見えているか）
+const ease=v=>1-(1-clamp(v,0,1))**3;
+function ypos(SH){const s=Math.min(W,SH)*.11,by=SH*.17,top=-s*1.8;let x=W/2,y=by,vis=1;if(!G)return{x,y,s,vis};const t=G.t;
+ if(G.ph==='intro'){y=t<1.3?top+(by-top)*ease(t/.4):by+(top-by)*ease((t-1.3)/.35)}
+ else if(G.ph==='play'){x=G.ax;if(t<.3)y=top+(by-top)*ease(t/.3);else if(t>.65){const f=ease((t-.65)/.35);y=by+(top-by)*f;x=G.ax+G.ad*W*.35*f}vis=t<1.05}
+ else if(G.ph==='ko'){y=top+(by+s*.4-top)*ease(t/.35)}
+ else vis=0;
+ return{x:x+(G.yx||0),y,s,vis}}
 function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-prev)/1000||0);prev=now;if(paused)dt=0;T+=dt;
  const inGame=G&&!$('game').hidden,SH=inGame?$('stage').clientHeight:H;
  g.save();if(inGame&&G.hurt&&G.t<.35&&!calm)g.translate(rnd(10)-5,rnd(10)-5);bg(inGame?G.world:homeW%5,dt);
@@ -229,29 +235,27 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-prev)/
 function step(dt,SH){G.t+=dt;if(G.mt>0){G.mt-=dt;if(G.mt<=0)say('')}if(G.pt>0){G.pt-=dt;if(G.pt<=0)$('pop').innerHTML=''}if(G.yh>0)G.yh-=dt;
  if(G.mode==='chal'){const before=0|G.time;G.time=Math.max(0,G.time-dt);if((0|G.time)!==before)hud();if(G.time<=0)return finish(true)}
  if(G.ph==='intro'&&G.t>1.7)nextQ();
- if(G.ph==='play'&&G.lim){G.p=Math.min(1,G.t/G.lim);if(G.p>=1)return miss(false)}
+ if(G.ph==='play'&&G.lim){G.p=clamp((G.t-.55)/G.lim,0,1);if(G.p>=1)return miss(false)}
  if(G.ph==='ans'&&G.auto&&G.t>G.auto)return ansNext();
  const m=ypos(SH),ps=Math.min(62,SH*.13,W*.12),py=SH-ps*1.25,mouth=m.y+m.s*.45;
  // 妖怪
- let ya=1,ys=1,yr=0;if(G.yh>0&&!calm)G.yx=Math.sin(G.yh*60)*10;else G.yx*=.8;
- if(G.ph==='ko'){if(!G.boom&&G.t>.05){G.boom=1;burst(m.x,m.y,40,m.s/60+.4)}if(!calm)yr=Math.sin(G.t*40)*.12;ys=1+Math.min(.3,G.t*.3);if(G.t>.9&&G.boom===1){G.boom=2;burst(m.x,m.y,160,m.s/45+.6,['#ffd83d','#fff','#ff5a36',ST[G.world].sun]);tone(80,.6,'sawtooth',30,.2)}ya=G.t<.9?1:0}
- const shooting=G.ph==='play'&&G.t<.55;if(shooting&&!calm)ys*=1+.12*Math.sin(Math.min(1,G.t/.55)*Math.PI);
- if(ya){g.save();g.translate(m.x,m.y);g.rotate(yr);g.scale(m.s*ys,m.s*ys);if(G.ph==='ko'&&(0|G.t*16)%2||G.yh>0&&(0|G.yh*20)%2)g.globalAlpha=.5;MON[ST[G.world].m]();g.restore()}
- if(G.ph==='ko'&&G.t>2.3){if(G.mode==='chal'){G.world=(G.world+1)%5;return intro()}return finish(true)}
- // 妖怪が問題をビームのように吐き出す
- const c=$('card');let tx=W/2,ty=SH*.5;
- if(G.cur&&(G.ph==='play'||G.ph==='hit')){if(G.cx==null)G.cx=m.x;const e=Math.min(1,G.t/.45),k=G.ph==='hit'?1:.25+.75*e;
-  c.style.fontSize=Math.min(SH*.075,46,Math.max(20,W*.045))+'px';const ch=c.offsetHeight,cw=c.offsetWidth;
-  const y1=Math.min(SH*.5,py-ps*1.1-ch*.55),y0=mouth+ch*.3;ty=G.ph==='hit'?G.ty:y0+(y1-y0)*(1-(1-e)**3);tx=clamp(G.cx,cw/2+6,W-cw/2-6);G.ty=ty;
-  if(G.ph==='play'&&G.t<.9&&!calm){const a=1-G.t/.9,[b1,b2]=[YB[G.world],'#fff'],mw=m.s*.28,tw=Math.min(cw*.45,90)*k;g.save();g.globalAlpha=a;P(b1,[m.x-mw,mouth],[tx-tw,ty],[tx+tw,ty],[m.x+mw,mouth]);P(b2,[m.x-mw*.35,mouth],[tx-tw*.3,ty],[tx+tw*.3,ty],[m.x+mw*.35,mouth]);E(b2,m.x,mouth,mw*1.1,mw*.6);g.restore()}
+ let ys=1,yr=0;G.yx=0;
+ if(G.ph==='ko'){const t=G.t-.35;if(t>0&&!G.boom){G.boom=1;burst(m.x,m.y,40,m.s/60+.4)}if(t>0&&!calm)yr=Math.sin(t*40)*.12;ys=1+clamp(t*.3,0,.3);if(t>.9&&G.boom===1){G.boom=2;burst(m.x,m.y,160,m.s/45+.6,['#ffd83d','#fff','#ff5a36',ST[G.world].sun]);tone(80,.6,'sawtooth',30,.2)}if(t>.9)m.vis=0}
+ const spit=G.ph==='play'&&G.t>.25&&G.t<.7;if(spit&&!calm)ys*=1+.15*Math.sin((G.t-.25)/.45*Math.PI);
+ if(m.vis){g.save();g.translate(m.x,m.y);g.rotate(yr);g.scale(m.s*ys,m.s*ys);if(G.ph==='ko'&&G.t>.35&&(0|G.t*16)%2)g.globalAlpha=.5;MON[ST[G.world].m]();g.restore()}
+ if(G.ph==='ko'&&G.t>2.6){if(G.mode==='chal'){G.world=(G.world+1)%5;return intro()}return finish(true)}
+ // 問題はいつも画面の真ん中。妖怪の口からビームで吐き出される
+ const c=$('card');c.style.fontSize=Math.min(SH*.075,46,Math.max(20,W*.045))+'px';const ch=c.offsetHeight,cw=c.offsetWidth,tx=W/2,ty=Math.max(60+ch/2,(56+(py-ps*1.1))/2);
+ if(G.cur&&(G.ph==='play'||G.ph==='hit')){const k=G.ph==='hit'?1:G.t<.45?0:.3+.7*ease((G.t-.45)/.15);
+  if(G.ph==='play'&&G.t>.25&&G.t<.75&&!calm){const a=G.t<.45?1:1-(G.t-.45)/.3,f=ease((G.t-.25)/.2),ex=m.x+(tx-m.x)*f,ey=mouth+(ty-mouth)*f,mw=m.s*.3,tw=Math.max(mw,Math.min(cw*.4,110)*k);g.save();g.globalAlpha=a;P(YB[G.world],[m.x-mw,mouth],[ex-tw,ey],[ex+tw,ey],[m.x+mw,mouth]);P('#fff',[m.x-mw*.35,mouth],[ex-tw*.3,ey],[ex+tw*.3,ey],[m.x+mw*.35,mouth]);E('#fff',m.x,mouth,mw*1.1,mw*.6);g.restore()}
   c.style.transform=`translate(${tx}px,${ty}px) translate(-50%,-50%) scale(${k})`;
-  c.style.opacity=G.lim&&G.ph==='play'?(G.p<.5?1:Math.max(0,1-(G.p-.5)/.5)):1;c.querySelector('#ctime i').style.transform=`scaleX(${G.lim?1-G.p:1})`;$('ctime').hidden=!G.lim}
+  c.style.opacity=k<=0?0:G.lim&&G.ph==='play'?(G.p<.5?1:Math.max(0,1-(G.p-.5)/.5)):1;c.querySelector('#ctime i').style.transform=`scaleX(${G.lim?1-G.p:1})`;$('ctime').hidden=!G.lim}
  // 飛行機
  const want=G.ph==='play'||G.ph==='hit'?tx:W/2;px=px||W/2;px+=(want-px)*Math.min(1,dt*5);
- if(beam){beam.t+=dt;const f=beam.t/.32;if(f<1){const[c1,c2]=beamCol(PR.eq),hit=!beam.miss,bx=beam.miss?tx+beam.s*W*.3:G.boom?m.x:tx,by=beam.miss?SH*.05:G.boom?m.y:ty,w=ps*.5*(1-f)+2,sy=py-ps*.6;P(c1,[px-w,sy],[bx-w*.5,by],[bx+w*.5,by],[px+w,sy]);P(c2,[px-w*.4,sy],[bx-w*.2,by],[bx+w*.2,by],[px+w*.4,sy])}else beam=null}
+ if(beam){beam.t+=dt;const f=beam.t/.32;if(f<1){const[c1,c2]=beamCol(PR.eq),hit=!beam.miss,bx=beam.miss?tx+beam.s*W*.3:tx,by=beam.miss?SH*.05:ty,w=ps*.5*(1-f)+2,sy=py-ps*.6;P(c1,[px-w,sy],[bx-w*.5,by],[bx+w*.5,by],[px+w,sy]);P(c2,[px-w*.4,sy],[bx-w*.2,by],[bx+w*.2,by],[px+w*.4,sy])}else beam=null}
  plane(px,py,ps,PR.pl,PR.eq);
- if(G.ph==='hit'){if(!G.boom&&G.t>.14){G.boom=1;burst(tx,ty,50,1,['#fff','#ffe14a',INK,'#ff8fa8']);c.hidden=true;beam={t:.05}}
-  if(G.boom===1&&G.t>.3){G.boom=2;G.hp--;G.yh=.35;burst(m.x,m.y,26,.7);tone(120,.25,'square',60,.12);hud()}
+ if(G.ph==='hit'){if(!G.boom&&G.t>.14){G.boom=1;burst(tx,ty,50,1,['#fff','#ffe14a',INK,'#ff8fa8']);c.hidden=true}
+  if(G.boom===1&&G.t>.3){G.boom=2;G.hp--;tone(120,.25,'square',60,.12);hud();$('yhp').classList.remove('dm');void $('yhp').offsetWidth;$('yhp').classList.add('dm')}
   if(G.t>(G.mode==='prac'?2.2:1.5)){$('band').textContent='';nextQ()}}}
 
 /* ---- 記録を送る（児童の端末） ---- */
