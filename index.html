@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <title>漢字ビーム</title>
-<meta name="claude:search" content="漢字の読みを入力して妖怪を撃つ、漢字シューティングゲーム。小学1〜6年・中学・難読の問題と自作問題で遊べる。児童の端末に出る記録コードを先生用画面に貼りつけると、出席番号ごとの得点と間違えた漢字を一覧でき、CSVに書き出せる。ローマ字、かな、画面の五十音ボードに対応。折り鶴が夕焼けの村や海を飛ぶ絵柄。タイピングゲーム、漢字クイズ。">
+<meta name="claude:search" content="漢字の読みを入力して妖怪を撃つ、漢字シューティングゲーム。小学1〜6年・中学・難読の問題と自作問題で遊べる。児童の端末に出る記録コードを先生用画面に貼りつけると、出席番号ごとの得点と間違えた漢字を一覧でき、CSVに書き出せる。ローマ字、かな、画面の五十音ボード、声（音声認識）で答えられる。折り鶴が夕焼けの村や海を飛ぶ絵柄。タイピングゲーム、漢字クイズ。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Klee+One:wght@600&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
 <style>
@@ -29,6 +29,7 @@ button:hover{filter:brightness(.95)}button:active{transform:translateY(2px)}
 #pre{position:absolute;opacity:0;pointer-events:none;font-family:"Klee One"}
 #panel{background:#fff;padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
 #bar{display:flex;gap:8px;max-width:900px;margin:auto}
+#mic{flex:none;min-width:8.5em}#mic.on{background:#e5285e;color:#fff;box-shadow:0 4px 0 #9c1037}
 #buf{flex:1;order:0;min-height:48px;border:3px solid var(--ink);border-radius:10px;padding:4px 12px;font-size:26px;font-weight:800;line-height:1.35;white-space:nowrap;overflow:hidden}
 #buf i{font-style:normal;color:#a4557f}#buf small{font-size:15px;font-weight:500;color:#6d5273}
 #board{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;max-width:720px;margin:8px auto 0}
@@ -42,7 +43,7 @@ button:hover{filter:brightness(.95)}button:active{transform:translateY(2px)}
 <div id="hud" hidden><span id="hp"></span><span>とくてん <b id="sc">0</b></span><span id="bs"></span><span id="cb"></span><span id="no"></span><button id="pause">とめる</button></div>
 <div id="msg" role="status" aria-live="polite"></div><div id="time" hidden></div></div>
 <div id="panel" hidden><div id="bar">
-<div id="buf"></div><button id="hint">ヒント</button><button id="pass">とばす</button><button id="del">けす</button><button id="fire" class="go">うつ</button></div>
+<button id="mic" class="go" hidden>話して答える</button><div id="buf"></div><button id="hint">ヒント</button><button id="pass">とばす</button><button id="del">けす</button><button id="fire" class="go">うつ</button></div>
 <div id="board"></div></div>
 </div>
 <style>
@@ -162,6 +163,9 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=0|rnd(i+1);[a[i
 const OPT={lv:[['g1','1年'],['g2','2年'],['g3','3年'],['g4','4年'],['g5','5年'],['g6','6年'],['mix','全学年'],['jh','中学'],['hd','難読'],['own','自作']],
 sp:[['0','練習'],['20','ゆっくり'],['12','ふつう'],['7','はやい']],pl:[['1','ひとり'],['5','5人で交代']],kb:[['r','ローマ字'],['k','かな']],bd:[['1','出す'],['0','出さない']]};
 const S=Object.assign({lv:'g3',sp:'20',pl:'1',kb:'r',bd:matchMedia('(pointer:coarse)').matches?'1':'0',snd:true},store.get('set',{}));
+/* ---- 声で答える（ブラウザの音声認識が使える端末だけ） ---- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR)OPT.kb.push(['v','声']);else if(S.kb==='v')S.kb='r';
 const label=(k,v)=>(OPT[k].find(o=>o[0]===v)||['',''])[1];
 function drawMenu(){
  document.querySelectorAll('.opt').forEach(b=>{const k=b.dataset.k;b.innerHTML=OPT[k].map(([v,n])=>`<button data-v="${v}" aria-pressed="${S[k]===v}">${n}</button>`).join('')});
@@ -224,11 +228,30 @@ for(let r=0;r<5;r++)for(const c of cols){const k=c[r];h+=k===' '?'<span></span>'
 $('board').innerHTML=h}
 $('board').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();if(b.dataset.c==='cyc'){if(G&&G.ph==='play'&&!paused)mod('cyc')}else add(b.dataset.c)});
 const tap=(id,f)=>$(id).onclick=()=>{$(id).blur();f()};
+let rec=null,listening=false;
+const kata2hira=t=>t.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
+const clean=t=>kata2hira(String(t).replace(/[\s。、．，,.!?！？「」]/g,''));
+function micUI(){$('mic').hidden=S.kb!=='v';$('mic').textContent=listening?'きいています…':'話して答える';$('mic').classList.toggle('on',listening)}
+function stopListen(){if(rec&&listening){try{rec.abort()}catch{}}listening=false;micUI()}
+function listen(){if(!SR||!G||paused||G.ph!=='play')return;if(listening){try{rec.stop()}catch{}return}
+ const q=G.q[G.i];rec=new SR();rec.lang='ja-JP';rec.interimResults=true;rec.maxAlternatives=5;rec.continuous=false;listening=true;micUI();
+ rec.onresult=e=>{const r=e.results[e.results.length-1],alts=[...r].map(a=>clean(a.transcript)).filter(Boolean);$('buf').textContent=alts[0]||'';if(!r.isFinal)return;
+  if(!G||G.ph!=='play'||G.q[G.i]!==q)return;
+  // 聞き取った候補のどれかが、読み（ひらがな・カタカナ）か問題の漢字と同じなら正解
+  const hit=alts.map(a=>q.y.find(y=>y===a)||(a===q.w?q.y[0]:'')).find(Boolean);
+  if(hit){buf=hit;fire();return}
+  const heard=alts[0]||'';
+  if(/^[ぁ-ゖー]+$/.test(heard)){buf=heard;fire();return} // ひらがなで聞き取れて読みがちがうときは、まちがいにする
+  $('msg').textContent=heard?`「${heard}」ときこえたよ。もう一度`:'ききとれなかったよ。もう一度';G.mt=2;drawBuf()};
+ rec.onerror=e=>{const m={'not-allowed':'マイクが使えません。キーボードで答えてね','service-not-allowed':'マイクが使えません。キーボードで答えてね','no-speech':'声がきこえなかったよ','network':'ネットにつながっていないので、声で答えられません','audio-capture':'マイクが見つかりません'}[e.error];if(m&&G){$('msg').textContent=m;G.mt=2.5}};
+ rec.onend=()=>{listening=false;micUI()};
+ try{rec.start()}catch{listening=false;micUI()}}
+tap('mic',listen);
 tap('del',del);tap('fire',()=>fire());tap('hint',()=>hint());tap('pass',()=>{if(G&&G.ph==='play'&&!paused)damage()});tap('pause',()=>pause(true));
 $('resume').onclick=()=>pause(false);$('quit').onclick=$('home').onclick=toMenu;
-function pause(v){if(!G||G.ph==='end')return;paused=v;$('stop').hidden=!v;if(v)$('resume').focus();else document.activeElement?.blur()}
+function pause(v){if(!G||G.ph==='end')return;if(v)stopListen();paused=v;$('stop').hidden=!v;if(v)$('resume').focus();else document.activeElement?.blur()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)pause(true)});
-function toMenu(){G=null;paused=false;$('hud').hidden=$('panel').hidden=$('card').hidden=$('time').hidden=true;$('msg').textContent='';drawMenu();show('menu')}
+function toMenu(){stopListen();G=null;paused=false;$('hud').hidden=$('panel').hidden=$('card').hidden=$('time').hidden=true;$('msg').textContent='';drawMenu();show('menu')}
 
 /* ---- ゲーム進行 ---- */
 const ST=[
@@ -239,12 +262,12 @@ const ST=[
  {n:'おにの城',a:'#3a0f45',b:'#e0325a',g:'#4b1230',g2:'#3c0d28',h:'#240a2e',sun:'#ffd83d',m:'oni'}];
 let lastList=null;
 const pool=()=>S.lv==='own'?ownList().list:S.lv==='mix'?['g1','g2','g3','g4','g5','g6'].flatMap(k=>parse(WORDS[k])):parse(WORDS[S.lv]);
-function start(list){const p=list||pool();if(!p.length)return openEditor();lastList=list||null;show('');document.activeElement?.blur();
+function start(list){const p=list||pool();if(!p.length)return openEditor();micUI();lastList=list||null;show('');document.activeElement?.blur();
  G={q:shuffle(p).slice(0,25),i:-1,score:0,combo:0,max:0,hp:3,ok:0,bad:new Set,ppl:[0,0,0,0,0],ph:'',t:0,p:0,hint:0,rev:!!list,lim:+S.sp};paused=false;parts=[];
  $('hud').hidden=$('panel').hidden=false;$('board').hidden=S.bd!=='1';$('time').hidden=!G.lim;next()}
 $('start').onclick=()=>start();$('again').onclick=()=>start(lastList);$('review').onclick=()=>start([...G.bad]);
 const stageOf=i=>Math.min(4,0|i/5),bossOf=i=>G.q.length===25&&i>=20;
-function next(){G.i++;buf='';G.hint=0;G.p=0;G.t=0;if(G.i>=G.q.length)return finish(true);
+function next(){stopListen();G.i++;buf='';G.hint=0;G.p=0;G.t=0;if(G.i>=G.q.length)return finish(true);
  const w=G.q[G.i].w;$('card').textContent=w;$('card').hidden=true;$('pre').textContent=(G.q[G.i+1]||{w:''}).w;G.x=bossOf(G.i)?0:rnd(.5)-.25;
  if(G.i%5===0){G.ph='stage';$('msg').textContent=bossOf(G.i)?'おにの城　大ボス！':`${stageOf(G.i)+1}面　${ST[stageOf(G.i)].n}`;SE.stage()}else go();hud()}
 function go(){G.ph='play';G.t=0;$('msg').textContent='';$('card').hidden=false;drawBuf()}
@@ -257,7 +280,7 @@ function fire(){if(!G||paused||G.ph!=='play'||!buf)return;const q=G.q[G.i],a=[re
  const left=G.lim?1-G.p:0,pt=Math.round((100+100*left+Math.min(G.combo,10)*10)*(G.hint?.5:1));G.score+=pt;
  beam={t:0};G.ph='hit';G.t=0;G.boom=0;SE.ok();$('msg').textContent=`${hitY}　+${pt}`;hud()}
 function damage(){const q=G.q[G.i];G.bad.add(q);G.combo=0;if(G.lim)G.hp--;G.ph='dmg';G.t=0;buf='';SE.dmg();$('msg').textContent='正かいは「'+q.y.join('・')+'」';hud()}
-function finish(win){G.ph='end';$('card').hidden=$('time').hidden=$('hud').hidden=$('panel').hidden=true;$('msg').textContent='';if(win)SE.clear();
+function finish(win){stopListen();G.ph='end';$('card').hidden=$('time').hidden=$('hud').hidden=$('panel').hidden=true;$('msg').textContent='';if(win)SE.clear();
  const n=G.q.length,done=win?n:G.i+1,best=store.get('best',{}),k=S.lv+S.sp;let rec=false;
  if(!G.rev&&G.score>(best[k]||0)){best[k]=G.score;store.set('best',best);rec=true}
  $('rt').textContent=win?(G.ok===n&&!G.bad.size?'全問正かい！':'ぜんぶの面をクリア！'):'ここまで！　つぎはもっと行ける';
