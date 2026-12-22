@@ -109,6 +109,10 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 #tsum tbody tr{cursor:pointer}#tsum tbody tr:hover{background:#fdf2f7}#tsum tr.pick{background:#fff1b8}
 .bars{display:grid;gap:6px}.bars div{display:grid;grid-template-columns:6em minmax(0,1fr) 3em;gap:8px;align-items:center}.bars span{font:600 20px/1.2 "Klee One",serif}.bars i{display:block;height:14px;background:var(--sky);border-radius:7px}
 #paste{height:110px;font-size:14px}
+.seg{display:flex;gap:4px}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+#rank td:first-child{font-weight:800}#rank tr.top td{background:#fff6cf}
+.grow{margin:4px 0 8px}.grow svg{display:block;width:100%;height:200px;overflow:visible}.grow p{margin:4px 0}
+.grow text{font-size:12px;fill:#6d5273}.grow .pt{fill:var(--sky);stroke:#fff;stroke-width:2}.grow .hit{fill:transparent;cursor:default}
 .danger{background:#ffe0e4}.danger[data-arm]{background:#d8213a;color:#fff}
 </style>
 <div class="ov" id="teacher" hidden><div class="box sheet">
@@ -126,6 +130,10 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 <div class="scroll"><table id="tsum"><thead><tr><th>組</th><th>番号</th><th>回数</th><th>最高点</th><th>平均正答率</th><th>最後に遊んだ日</th><th>よく間違える漢字</th></tr></thead><tbody></tbody></table></div>
 <p class="note" id="tnone"></p>
 <div id="tdet"></div>
+<h3>順位</h3>
+<div class="tbar"><div class="seg" id="rper" role="group" aria-label="順位の期間"><button data-p="today" aria-pressed="true">今日</button><button data-p="all" aria-pressed="false">これまで</button></div><label>問題 <select id="rcond"></select></label></div>
+<p class="note" id="rnote"></p>
+<div class="scroll"><table id="rank"><thead><tr><th>順位</th><th>組</th><th>番号</th><th>最高点</th><th>回数</th><th>正答率</th></tr></thead><tbody></tbody></table></div>
 <h3>よく間違えられた漢字</h3><div class="bars" id="tbad"></div>
 <h3>記録を消す</h3><p class="note" style="margin-top:0">いま一覧に出ている記録（組・期間で絞りこんだ分）を消します。消した記録はもとに戻せません。</p>
 <button id="tclear" class="danger">表示中の記録を消す</button>
@@ -422,12 +430,40 @@ function render(){if($('teacher').hidden)return;
   const tbl=document.createElement('table');tbl.innerHTML='<thead><tr><th>日時</th><th>問題</th><th>速さ</th><th>得点</th><th>正答</th><th>最高連続</th><th>間違えた漢字</th><th></th></tr></thead>';const b=tbl.createTBody();
   for(const r of[...mine].reverse()){const tr=document.createElement('tr');tr.append(td(fmt(r.t)),td(label('lv',r.l)+(r.r?'（やり直し）':'')),td(label('sp',String(r.s))),td(r.p+'点'),td(`${r.o}/${r.n}`),td(r.m),td(r.x.join('、')||'なし','w'));
    const c=document.createElement('td'),x=document.createElement('button');x.textContent='消す';x.className='danger';x.dataset.del=r.i;c.append(x);tr.append(c);b.append(tr)}
-  const wrap=document.createElement('div');wrap.className='scroll';wrap.append(tbl);det.append(h,wrap)}
+  const wrap=document.createElement('div');wrap.className='scroll';wrap.append(tbl);det.append(h,growth(mine,det.clientWidth||600),wrap)}
  const bad=topBad(a,20),mx=bad.length?bad[0][1]:1;$('tbad').textContent='';
  for(const[w,c]of bad){const d=document.createElement('div'),s=document.createElement('span'),bar=document.createElement('div'),i=document.createElement('i'),n=document.createElement('em');
   s.textContent=w;i.style.width=(100*c/mx)+'%';bar.style.display='block';bar.append(i);n.textContent=c+'回';n.style.fontStyle='normal';d.append(s,bar,n);$('tbad').append(d)}
  if(!bad.length)$('tbad').textContent='まだありません。';
- $('tclear').disabled=$('tcsv').disabled=$('tcopy').disabled=!a.length}
+ $('tclear').disabled=$('tcsv').disabled=$('tcopy').disabled=!a.length;rank()}
+const condName=c=>{const[l,sp]=c.split('|');return label('lv',l)+'・'+label('sp',sp)};
+let rper='today';
+function rank(){const k=$('tk').value,base=[...REC.values()].filter(r=>(!k||r.c===+k)&&!r.r),d0=new Date();d0.setHours(0,0,0,0);
+ const pool=rper==='today'?base.filter(r=>r.t>=d0.getTime()/1000):base,cnt=new Map();for(const r of pool){const c=r.l+'|'+r.s;cnt.set(c,(cnt.get(c)||0)+1)}
+ const conds=[...cnt].sort((a,b)=>b[1]-a[1]).map(x=>x[0]),cur=conds.includes($('rcond').value)?$('rcond').value:conds[0]||'';
+ $('rcond').innerHTML=conds.map(c=>`<option value="${c}"${c===cur?' selected':''}>${condName(c)}（${cnt.get(c)}回）</option>`).join('');$('rcond').disabled=!conds.length;
+ const by=new Map();for(const r of pool){if(r.l+'|'+r.s!==cur)continue;const key=r.c+'-'+r.b;if(!by.has(key))by.set(key,[]);by.get(key).push(r)}
+ const list=[...by.values()].map(a=>({c:a[0].c,b:a[0].b,p:Math.max(...a.map(r=>r.p)),n:a.length,rt:rate(a)})).sort((x,y)=>y.p-x.p||x.c-y.c||x.b-y.b);
+ const tb=$('rank').tBodies[0];tb.textContent='';let rk=0;
+ list.forEach((x,i)=>{if(!i||x.p!==list[i-1].p)rk=i+1;const tr=document.createElement('tr');if(rk<=3)tr.className='top';tr.append(td(rk+'位'),td(x.c+'組'),td(x.b+'番'),td(x.p+'点'),td(x.n+'回'),td(x.rt));tb.append(tr)});
+ $('rank').hidden=!list.length;
+ $('rnote').textContent=list.length?`${k?k+'組':'全学級'}・${rper==='today'?'今日':'これまで'}・${condName(cur)}で遊んだ児童の、最高点の順位です。問題と速さがちがうと点数をくらべられないので、条件ごとに分けています。やり直しの回は数えません。`:rper==='today'?'今日の記録はまだありません。':'まだ記録がありません。'}
+$('rper').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rper=b.dataset.p;for(const x of $('rper').children)x.setAttribute('aria-pressed',x===b);rank()});
+$('rcond').onchange=rank;
+function growth(mine,W){const box=document.createElement('div');box.className='grow';const a=[...mine].sort((x,y)=>x.t-y.t);
+ const pc=r=>r.n?Math.round(100*r.o/r.n):0,avg=l=>l.length?Math.round(l.reduce((s,r)=>s+pc(r),0)/l.length):0;
+ const p=document.createElement('p');
+ if(a.length>=2){const n=Math.min(5,Math.floor(a.length/2)),f=avg(a.slice(0,n)),l=avg(a.slice(-n)),d=l-f;p.textContent=`正答率：はじめの${n}回の平均 ${f}% → 最近の${n}回の平均 ${l}%（${d>0?'+'+d:d}ポイント）`}
+ else p.textContent='記録が2回以上になると、伸びがわかります。';
+ const cnt=new Map();for(const r of a){const c=r.l+'|'+r.s;cnt.set(c,(cnt.get(c)||0)+1)}const main=[...cnt].sort((x,y)=>y[1]-x[1])[0][0],m=a.filter(r=>r.l+'|'+r.s===main);
+ const p2=document.createElement('p');p2.textContent=m.length>=2?`得点（${condName(main)}）：1回目 ${m[0].p}点 → いちばん新しい回 ${m[m.length-1].p}点、最高 ${Math.max(...m.map(r=>r.p))}点`:'';
+ box.append(p,p2);if(a.length<2)return box;
+ const H=200,L=40,R=12,T=10,B=26,w=Math.max(200,W)-L-R,h=H-T-B,X=i=>L+(a.length===1?w/2:i*w/(a.length-1)),Y=v=>T+h-h*v/100;
+ let g='';for(const v of[0,50,100])g+=`<line x1="${L}" x2="${L+w}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e8d8e4" stroke-width="1"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}%</text>`;
+ g+=`<polyline fill="none" stroke="#f0502f" stroke-width="2" stroke-linejoin="round" points="${a.map((r,i)=>X(i)+','+Y(pc(r))).join(' ')}"/>`;
+ a.forEach((r,i)=>{g+=`<g><circle class="pt" cx="${X(i)}" cy="${Y(pc(r))}" r="5"/><circle class="hit" cx="${X(i)}" cy="${Y(pc(r))}" r="14"><title>${fmt(r.t)}　${condName(r.l+'|'+r.s)}　正答率${pc(r)}%（${r.o}/${r.n}）　${r.p}点</title></circle></g>`});
+ g+=`<text x="${L}" y="${H-6}">${fmt(a[0].t,false)}</text><text x="${L+w}" y="${H-6}" text-anchor="end">${fmt(a[a.length-1].t,false)}</text>`;
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox',`0 0 ${L+w+R} ${H}`);svg.setAttribute('role','img');svg.setAttribute('aria-label','1回ごとの正答率の移り変わり');svg.innerHTML=g;box.append(svg);return box}
 $('tsum').addEventListener('click',e=>{const tr=e.target.closest('tbody tr');if(!tr)return;sel=sel===tr.dataset.k?'':tr.dataset.k;render();if(sel)$('tdet').scrollIntoView({block:'nearest'})});
 $('tsum').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tbody tr'))e.target.click()});
 $('tk').onchange=$('tp').onchange=()=>{sel='';render()};
