@@ -39,7 +39,7 @@ button:hover{filter:brightness(.95)}button:active{transform:translateY(2px)}
 <div id="app">
 <div id="stage"><canvas id="cv" aria-hidden="true"></canvas>
 <div id="card" hidden></div><div id="pre" aria-hidden="true"></div>
-<div id="hud" hidden><span id="hp"></span><span>とくてん <b id="sc">0</b></span><span id="cb"></span><span id="no"></span><button id="pause">とめる</button></div>
+<div id="hud" hidden><span id="hp"></span><span>とくてん <b id="sc">0</b></span><span id="bs"></span><span id="cb"></span><span id="no"></span><button id="pause">とめる</button></div>
 <div id="msg" role="status" aria-live="polite"></div><div id="time" hidden></div></div>
 <div id="panel" hidden><div id="bar">
 <div id="buf"></div><button id="hint">ヒント</button><button id="pass">とばす</button><button id="del">けす</button><button id="fire" class="go">うつ</button></div>
@@ -240,7 +240,7 @@ function next(){G.i++;buf='';G.hint=0;G.p=0;G.t=0;if(G.i>=G.q.length)return fini
  const w=G.q[G.i].w;$('card').textContent=w;$('card').hidden=true;$('pre').textContent=(G.q[G.i+1]||{w:''}).w;G.x=bossOf(G.i)?0:rnd(.5)-.25;
  if(G.i%5===0){G.ph='stage';$('msg').textContent=bossOf(G.i)?'おにの城　大ボス！':`${stageOf(G.i)+1}面　${ST[stageOf(G.i)].n}`;SE.stage()}else go();hud()}
 function go(){G.ph='play';G.t=0;$('msg').textContent='';$('card').hidden=false;drawBuf()}
-function hud(){$('hp').textContent=G.lim?'♥'.repeat(G.hp)+'♡'.repeat(3-G.hp):'';$('hp').setAttribute('aria-label','のこり'+G.hp);$('sc').textContent=G.score;$('cb').textContent=G.combo>1?G.combo+'れんぞく':'';$('no').textContent=`${G.i+1}/${G.q.length}`+(S.pl==='5'?`　${G.i%5+1}人目の番`:'');drawBuf()}
+function hud(){$('hp').textContent=G.lim?'♥'.repeat(G.hp)+'♡'.repeat(3-G.hp):'';$('hp').setAttribute('aria-label','のこり'+G.hp);$('sc').textContent=G.score;{const b=store.get('best',{})[S.lv+S.sp]||0;$('bs').textContent=G.rev?'':G.score>b&&b?'さいこう更新中！':'さいこう '+b}$('cb').textContent=G.combo>1?G.combo+'れんぞく':'';$('no').textContent=`${G.i+1}/${G.q.length}`+(S.pl==='5'?`　${G.i%5+1}人目の番`:'');drawBuf()}
 function hint(){if(!G||paused||G.ph!=='play')return;G.hint=Math.min(G.hint+1,G.q[G.i].y[0].length);buf='';drawBuf()}
 function fire(){if(!G||paused||G.ph!=='play'||!buf)return;const q=G.q[G.i],a=[read(buf),read(buf,true)];
  const hitY=q.y.find(y=>a.includes(y));
@@ -253,7 +253,7 @@ function finish(win){G.ph='end';$('card').hidden=$('time').hidden=$('hud').hidde
  const n=G.q.length,done=win?n:G.i+1,best=store.get('best',{}),k=S.lv+S.sp;let rec=false;
  if(!G.rev&&G.score>(best[k]||0)){best[k]=G.score;store.set('best',best);rec=true}
  $('rt').textContent=win?(G.ok===n&&!G.bad.size?'全問正かい！':'ぜんぶの面をクリア！'):'ここまで！　つぎはもっと行ける';
- $('rs').textContent=G.score+'点';$('rd').textContent=`${label('lv',S.lv)}・${label('sp',S.sp)}　${done}問中${G.ok}問正かい　最高${G.max}れんぞく${rec?'　新記録！':''}`;
+ $('rs').textContent=G.score+'点';$('rd').textContent=`${label('lv',S.lv)}・${label('sp',S.sp)}　${done}問中${G.ok}問正かい　最高${G.max}れんぞく　ベストスコア${best[k]||0}点${rec?'（新記録！）':''}`;
  $('rp').textContent=S.pl==='5'?G.ppl.map((c,i)=>`${i+1}人目 ${c}問`).join('　'):'';$('rp').hidden=S.pl!=='5';
  $('bad').textContent='';for(const q of G.bad){const li=document.createElement('li'),s=document.createElement('strong');s.textContent=q.w;li.append(s,q.y.join('・'));$('bad').append(li)}
  $('badbox').hidden=$('review').hidden=!G.bad.size;
