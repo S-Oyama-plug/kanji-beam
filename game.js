@@ -64,7 +64,7 @@ function home(keep){G=null;paused=false;stopListen();show('home');if(!keep)homeW
  {const m=dmToday(),cg=classGr();$('dmc').innerHTML=m.got?`<b>達成！</b><small>メダル${DM_MD}まいをもらった。また明日</small>`:`<small>${cg?grName(cg)+'以上を':''}正答率80%以上でクリア <b>${m.c}/${DM_N}</b></small><small>${cg&&GORD.indexOf(cg)>0?grName(GORD[GORD.indexOf(cg)-1])+'以上の':''}チャレンジを最後まで <b>${m.ch}/1</b></small><small>2つできたらメダル${DM_MD}まい</small>`}
  segs();const bk=PR.best[bkey()];$('bestTxt').textContent='5分チャレンジ・50問トライ';
  for(const x of $('modes').children)x.setAttribute('aria-pressed',x.dataset.m===S.mode);
- $('setb').innerHTML=`${grName(S.gr)}　${KAN(S.gr)&&S.unit?`${S.unit}. ${esc(TANGEN['g'+S.gr][S.unit-1])} まで`:'（全部）'}<small>速さ：${label('sp',S.sp)}　おして変える${gRate(S.gr)!==1?`　メダル×${gRate(S.gr)}`:''}</small>`}
+ $('setb').innerHTML=`${grName(S.gr)}　${KAN(S.gr)&&S.unit?`${S.unit}. ${esc(TANGEN['g'+S.gr][S.unit-1])} まで`:'（全部）'}<small>速さ：${label('sp',S.sp)}　おして変える${gRate(S.gr)!==1?`　メダル×${gRate(S.gr)}`:''}${gLow(S.gr)?'（クリアずみは0・チャレンジは1日1回）':''}</small>`}
 if(!['stage','chal','prac'].includes(S.mode))S.mode='stage';
 $('modes').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;tone(500,.05);S.mode=b.dataset.m;save();home(true)};
 $('go').onclick=()=>{tone(500,.05);if(S.mode==='stage')pickStage(S.gr,S.unit);else if(S.mode==='chal')chalSel();else start(S.mode,{})};
@@ -225,15 +225,17 @@ function hud(){if(!G)return;$('yname').textContent=ST[G.world].y;$('yhpb').style
  $('sc').innerHTML=G.mode==='prac'?'':`とくてん <b>${G.score}</b>`;$('sc').hidden=G.mode==='prac';
  const L=$('life');L.className=G.mode==='chal'?'c':'';L.textContent=G.mode==='stage'?'♥'.repeat(Math.max(0,G.life))+'♡'.repeat(3-Math.max(0,G.life)):G.mode==='chal'?`${0|G.time/60}:${String(0|G.time%60).padStart(2,'0')}`:'';$('pass').textContent=G.mode==='prac'?'答えを見る':'パス'}
 function finish(clear,quit){stopListen();const g=G;G=null;paused=false;$('pause').hidden=true;$('card').hidden=true;
- const ok=g.done.filter(d=>d.ok&&!d.gb).length,perfect=g.done.filter(d=>!d.gb).every(d=>d.ok&&!d.miss),lv0=lvOf(g.xp0);let t,s='',md=0;
+ const ok=g.done.filter(d=>d.ok&&!d.gb).length,perfect=g.done.filter(d=>!d.gb).every(d=>d.ok&&!d.miss),lv0=lvOf(g.xp0);let t,s='',md=0,noMd='';const lowG=gLow(g.gr);
  if(g.mode==='stage'){const k=g.gr+'-'+g.unit+'-'+g.stage,o=PR.clear[k]||0;
-  if(clear){const st=perfect?2:1;PR.clear[k]=Math.max(o,st);md+=2;PR.xp+=st===2?50:30;if(o<1)md+=3;if(st===2&&o<2)md+=5;t=st===2?'クリア2 達成！':'ステージクリア！';s=`ステージ${g.stage+1} <b>クリア${PR.clear[k]}</b>　`+(PR.clear[k]<2?'1回もまちがえずにたおすとクリア2　':'')}
+  if(clear){const st=perfect?2:1;PR.clear[k]=Math.max(o,st);md+=2;PR.xp+=st===2?50:30;if(o<1)md+=3;if(st===2&&o<2)md+=5;if(lowG&&o>=1&&!(st===2&&o<2))noMd=`${grName(g.gr)}のクリアずみのステージなので、メダルはもらえません`;t=st===2?'クリア2 達成！':'ステージクリア！';s=`ステージ${g.stage+1} <b>クリア${PR.clear[k]}</b>　`+(PR.clear[k]<2?'1回もまちがえずにたおすとクリア2　':'')}
   else{t=quit?'ここまで！':'また挑戦しよう！';s=`${ok}問 正解　`}}
  else if(g.mode==='chal'&&g.ta){const end=ok>=50,k=g.gr+'-'+g.unit,b=PR.bt[k]||0,tm=fmtT(g.time);md+=Math.floor(ok/5);t=end?`50問 ${tm}！`:'ここまで！';
   if(end&&(!b||g.time<b)){PR.bt[k]=g.time;md+=5;t='自己ベスト更新！';s=`50問 <b>${tm}</b>${b?`（前は${fmtT(b)}）`:''}　`}else s=(end?'':`${ok}問で やめたので、ベストには残りません　`)+(b?`ベスト ${fmtT(b)}　`:'')}
  else if(g.mode==='chal'){const end=g.time<=0,k=g.gr+'-'+g.unit,b=PR.best[k]||0;t=`${ok}問 正解！`;md+=Math.floor(ok/5);
   if(end&&ok>b){PR.best[k]=ok;md+=5;t='自己ベスト更新！';s=`<b>${ok}問</b> 正解${b?`（前は${b}問）`:''}　`}else s=(end?'':'途中でやめたので、ベストには残りません　')+(b?`ベスト ${b}問　`:'');s+=`たおした妖怪 ${g.kills}体　`}
  else t=clear?'練習おわり！':'ここまで！';
+ if(lowG&&g.mode==='chal'){if(PR.lcd===today())noMd=`${grName(g.gr)}のチャレンジのメダルは1日1回だけ。今日はもうもらいました`;else if(md+g.gmd>0)PR.lcd=today()}
+ if(noMd){md=0;g.gmd=0;g.gok=0;s+=noMd+'　'}
  const dmMsg=dmCheck(g,clear,quit,ok);
  const u=PR.use;md+=g.gmd;const gf=gRate(g.gr);if(gf!==1&&md>0){const m2=Math.max(1,Math.round(md*gf));s+=`${grName(g.gr)}の問題なので メダル×${gf}（${md}→${m2}まい）　`;md=m2}const nb=md>0?Math.max(1,Math.round(md*nkBonus(u))):0;md+=nb;if(g.gok)s+=`ゲリラ成功 ${g.gok}問（メダル+${g.gmd}）　`;if(nb)s+=`なかまボーナス +${nb}まい　`;
  PR.medal+=md;g.gainMd+=md;if(dmMsg.bonus){PR.medal+=DM_MD;g.gainMd+=DM_MD}if(dmMsg.t)s=`<b style="color:#ffe14a">${dmMsg.t}</b>　`+s;const cx0=PR.cx[u]||0,f0=nkForm(u),n0=nkName(u);PR.cx[u]=cx0+Math.max(0,PR.xp-g.xp0);const evo=nkForm(u)>f0;if(evo)nkPic(nkKey(u,nkForm(u)));save();const lv1=lvOf(PR.xp),newP=NK_ALL.filter(c=>c.r==='x'&&c.lv>lv0&&c.lv<=lv1);
@@ -319,8 +321,9 @@ function dmCheck(g,clear,quit,ok){const m=dmToday(),r={t:'',bonus:false};if(quit
  if(g.mode==='chal'&&(g.ta?ok>=50:g.time<=0)&&!m.ch){if(cg&&GORD.indexOf(String(g.gr))<GORD.indexOf(cg)-1)r.t=`今日のミッション：チャレンジは${grName(GORD[GORD.indexOf(cg)-1])}より下の学年なので数えません`;else{m.ch=1;r.t='今日のミッション：チャレンジ達成'}}
  if(m.c>=DM_N&&m.ch){m.got=1;r.bonus=true;r.t=`今日のミッション達成！ メダル+${DM_MD}`}return r}
 const GORD=['1','2','3','4','5','6','jh','hd'],classGr=()=>S.cg||String(window.KB_CLASS_GR||''),
+ gLow=pg=>{const c=classGr(),i=GORD.indexOf(c);return!!c&&i>=0&&GORD.indexOf(String(pg))<=i-2},
  gRate=pg=>{const c=classGr();if(!c||GORD.indexOf(c)<0)return 1;const d=GORD.indexOf(String(pg))-GORD.indexOf(c);return d>0?1.5:d===0?1:d===-1?.5:.25};
-KR.init({grades:[['1','1年'],['2','2年'],['3','3年'],['4','4年'],['5','5年'],['6','6年'],['jh','中学']],gradeDef:String(window.KB_CLASS_GR||''),gradeNote:'この学年より下の学年の問題を遊ぶと、もらえるメダルが少なくなります（1つ下は半分、2つ以上下は4分の1）。上の学年の問題は1.5倍です。学級コードで入っている端末に伝わります。',full:fullData,pre:'kbr-',api:(window.KB_ENDPOINT||'').trim(),page:/^https?:/.test(location.protocol)?location.href.split(/[?#]/)[0]:'',data:['kb-prog','kb-set'],used:()=>PR.plays>0||PR.xp>0,conf:applyConf});
+KR.init({grades:[['1','1年'],['2','2年'],['3','3年'],['4','4年'],['5','5年'],['6','6年'],['jh','中学']],gradeDef:String(window.KB_CLASS_GR||''),gradeNote:'この学年より下の学年の問題を遊ぶと、もらえるメダルが少なくなります（1つ下は半分、2つ以上下は4分の1）。2つ以上下では、クリアずみのステージをもう一度クリアしてもメダルはもらえず、チャレンジのメダルは1日1回だけです。上の学年の問題は1.5倍です。学級コードで入っている端末に伝わります。',full:fullData,pre:'kbr-',api:(window.KB_ENDPOINT||'').trim(),page:/^https?:/.test(location.protocol)?location.href.split(/[?#]/)[0]:'',data:['kb-prog','kb-set'],used:()=>PR.plays>0||PR.xp>0,conf:applyConf});
 /* 遊び終わったら、言葉ごとの正解・まちがいを数えて、記録に足す */
 function afterPlay(g,clear){PR.plays++;PR.kills+=g.kills||0;const k={};for(const d of g.done){const ok=d.ok&&!d.miss?0:1;for(const m of[PR.tm,k])(m[d.w]=m[d.w]||[0,0])[ok]++}save();
  KR.add({stage:'s',chal:'c',prac:'p'}[g.mode],grName(g.gr)+(g.unit?` ${g.unit}. ${TANGEN['g'+g.gr][g.unit-1]} まで`:''),g.mode==='stage'?clear?g.done.every(d=>d.ok&&!d.miss)?2:1:3:0,k)}
