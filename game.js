@@ -16,8 +16,11 @@ if(SR)OPT.kb.push(['v','声']);
 const S=Object.assign({gr:'3',unit:0,sp:'12',kb:'r',bd:matchMedia('(pointer:coarse)').matches?'1':'0',snd:'1'},store.get('set',{}));
 if(!S.v2){S.sp='12';S.v2=1} // 速さのはじめの値を「ふつう」にする（前の版で保存した値も一度だけそろえる）
 if(typeof S.snd==='boolean')S.snd=S.snd?'1':'0';if(!['20','12','7'].includes(S.sp))S.sp='12';if(!store.get('set',{}).gr&&/^g[1-6]$/.test(S.lv))S.gr=S.lv[1];if(!/^([1-6]|jh|hd)$/.test(S.gr))S.gr='3';S.unit=+S.unit||0;if(!TANGEN['g'+S.gr]||S.unit>TANGEN['g'+S.gr].length)S.unit=0;if(!SR&&S.kb==='v')S.kb='r';delete S.pl;delete S.lv;
-const PR=Object.assign({xp:0,medal:0,used:0,clear:{},best:{},pl:0,item:{},eq:{},dup:0,day:''},store.get('prog',{}));
-const save=()=>{store.set('set',S);store.set('prog',PR)};
+const PR0={xp:0,medal:0,used:0,clear:{},best:{},pl:0,item:{},eq:{},dup:0,day:'',tm:{},plays:0,kills:0,t:0};
+const PR=Object.assign(JSON.parse(JSON.stringify(PR0)),store.get('prog',{}));
+// 学級コードで入っているとき、保存のたびに「先生に送る前」の印を付ける（漢字パンチと同じ）
+let LG=null,dirty=false;try{LG=JSON.parse(localStorage.getItem('kb-login')||'null')}catch{}
+const raw=()=>{store.set('set',S);store.set('prog',PR)},save=()=>{PR.t=Date.now();dirty=!!LG;raw()};
 const wallet=()=>PR.medal-PR.used,GACHA=10,PITY=3;
 const lvOf=xp=>Math.floor(Math.sqrt(xp/50))+1,xpFor=l=>50*(l-1)**2;
 const hasPlane=i=>lvOf(PR.xp)>=PLANES[i].lv;
@@ -205,7 +208,7 @@ function finish(clear,quit){stopListen();const g=G;G=null;paused=false;$('pause'
  $('ttl').innerHTML=clear||g.mode==='chal'?[...t].map((c,i)=>`<span style="color:${HUE[i%6]}">${c}</span>`).join(''):t;
  $('sum').innerHTML=`${s}${g.mode!=='prac'?`とくてん ${g.score}　`:''}<i class="md"></i>+${g.gainMd}${g.daily?'（今日はじめてのボーナス3まいをふくむ）':''}　<span style="color:#7ad0ff">経験値 +${PR.xp-g.xp0}</span>`;
  $('got').innerHTML=(lv1>lv0?`<div><b style="font-size:24px">レベルアップ！ Lv.${lv1}</b></div>`:'')+newP.map(p=>`<div><img alt="" src="${planeIcon(PLANES.indexOf(p))}">新しいひこうき「${p.n}」に乗れる！</div>`).join('')+(g.md0<GACHA&&wallet()>=GACHA?'<div>メダルが10まいたまった！ガチャを回せるよ</div>':'');
- sendRecord(g,ok);
+ afterPlay(g);
  const ng=d=>!d.ok||d.miss||d.hint,seen=new Map();for(const d of g.done)if(!seen.has(d.w)||ng(d))seen.set(d.w,d);const L=[...seen.values()].sort((a,b)=>!!ng(b)-!!ng(a)),Wr=L.filter(ng);
  const B=[];if(g.mode==='stage'&&clear&&g.stage+1<stages(g.gr,g.unit).length)B.push(['次のステージ',()=>start('stage',{gr:g.gr,unit:g.unit,stage:g.stage+1}),1]);
  B.push([g.mode==='stage'&&!clear?'もう一度挑戦':'もう一度',()=>start(...lastStart),!B.length]);
@@ -258,56 +261,46 @@ function step(dt,SH){G.t+=dt;if(G.mt>0){G.mt-=dt;if(G.mt<=0)say('')}if(G.pt>0){G
   if(G.boom===1&&G.t>.3){G.boom=2;G.hp--;tone(120,.25,'square',60,.12);hud();$('yhp').classList.remove('dm');void $('yhp').offsetWidth;$('yhp').classList.add('dm')}
   if(G.t>(G.mode==='prac'?2.2:1.5)){$('band').textContent='';nextQ()}}}
 
-/* ---- 記録を送る（児童の端末） ---- */
-const ME=Object.assign({c:'',b:''},store.get('me',{}));
-const opts=(n,v)=>'<option value="">--</option>'+Array.from({length:n},(_,i)=>`<option${String(i+1)===v?' selected':''}>${i+1}</option>`).join('');
-$('kumi').innerHTML=opts(9,ME.c);$('ban').innerHTML=opts(45,ME.b);
-$('kumi').onchange=$('ban').onchange=()=>{if(!EP)ME.c=$('kumi').value;ME.b=$('ban').value;store.set('me',ME);netMark()};
-/* ---- 右上のボタン：学級コードで入る・違う端末で開く ---- */
-function netMark(){const ok=EP?codeOk():!!ME.c,e=$('net');e.classList.toggle('in',ok&&!!ME.b);
- e.textContent=ok?(ME.b?`${ME.c}組 ${ME.b}番で入っています`:`${ME.c}組　番号を入れてね`):EP?'学級コードで入る':'組と番号を入れる';
- if(!EP)$('lt').textContent='組と番号を入れる',$('lnote').textContent='組と出席番号を選ぶと、遊び終わったときに先生にわたす記録コードが出るよ。'}
-$('net').onclick=()=>{$('login').hidden=false;if(EP&&!codeOk()&&ME.k&&ME.k.length===6)checkClass();(EP&&!codeOk()?$('ccode'):$('ban')).focus()};
-$('lx').onclick=()=>{$('login').hidden=true;$('net').focus()};$('login').onclick=e=>{if(e.target===$('login'))$('login').hidden=true};
+/* ---- 学級コードで入る・記録を送る（漢字パンチと同じしくみ） ----
+   学級コード・出席番号・絵のあいことばで入ると、データが先生のスプレッドシートに保存される。
+   先生は「記録」シート（1人1行）で見る。ほかのタブレットで入れば続きから遊べる */
+const API=(window.KB_ENDPOINT||'').trim(),GK='kb-guest';
+const api=async o=>{const c=new AbortController,t=setTimeout(()=>c.abort(),20000);try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o),signal:c.signal});return await r.json()}finally{clearTimeout(t)}};
+const me=()=>({c:LG.c,n:LG.n,p:LG.p});
+const EMSG={code:'学級コードがちがうよ。',pw:'絵のあいことばがちがうよ。',locked:'何回もまちがえたので、5分待ってね。',bad:'入れた文字をたしかめてね。'};
+const emsg=e=>EMSG[e]||'つながらなかったよ。少し待って、もう一度ためしてね。';
+const dataOf=()=>({...PR,gr:S.gr,unit:S.unit});
+function sumOf(){const v=Object.values(PR.clear),tm=PR.tm;return{plays:PR.plays,ok:Object.values(tm).reduce((a,b)=>a+b[0],0),c1:v.length,c2:v.filter(x=>x>1).length,boss:PR.kills,best:Math.max(0,...Object.values(PR.best)),medal:wallet(),total:PR.medal,own:PLANES.filter((p,i)=>hasPlane(i)).length,item:kinds(),
+ weak:Object.entries(tm).filter(([,b])=>b[1]).sort((a,b)=>b[1][1]/(b[1][0]+b[1][1])-a[1][1]/(a[1][0]+a[1][1])||b[1][1]-a[1][1]).slice(0,10).map(a=>a[0]).join('、')}}
+let syT=0,syBusy=false;
+const syncSoon=(ms=2500)=>{if(!API||!LG||!dirty)return;clearTimeout(syT);syT=setTimeout(sync,ms+Math.random()*1500)}; // 同時に終わっても、送る時刻をずらす
+async function sync(){if(syBusy||!LG||!dirty)return;syBusy=true;dirty=false;let r;try{r=await api({a:'save',...me(),data:dataOf(),sum:sumOf()})}catch{}syBusy=false;if(r?.ok){LG.bad=0;applyConf(r.conf)}else{dirty=true;if(r?.err==='pw'||r?.err==='code'){LG.bad=1}else syncSoon(30000)}netMark()}
+// 先生が「設定」シートで決めた学年・単元。変わったときだけ合わせる（そのあと児童が変えてもよい）
+function applyConf(c){if(!c)return;const k=c.gr+'-'+c.unit;if(S.conf===k)return;S.conf=k;if(/^([1-6]|jh|hd)$/.test(c.gr)){S.gr=c.gr;S.unit=KAN(c.gr)&&c.unit<=TANGEN['g'+c.gr].length?c.unit:0}save();if(!$('home').hidden)home(true)}
+function netMark(){const e=$('net');e.hidden=!API;e.classList.toggle('in',!!LG&&!LG.bad);e.textContent=!LG?'学級コードで入る':LG.bad?`${LG.n}番　もう一度入ってね`:`${LG.n}番　${dirty?'記録を送る前':'記録ずみ'}`}
+addEventListener('online',()=>syncSoon(500));addEventListener('visibilitychange',()=>{if(document.hidden&&dirty&&!syBusy)sync()});
+const load=d=>{for(const k in PR)delete PR[k];Object.assign(PR,JSON.parse(JSON.stringify(PR0)),d||{});if(d&&/^([1-6]|jh|hd)$/.test(d.gr)){S.gr=d.gr;S.unit=+d.unit||0}delete PR.gr;delete PR.unit;if(!hasPlane(PR.pl))PR.pl=0};
+const kzOf=()=>null; // 動物の絵（doubutsu.js）の飾りは使わない
+let pin=[];const PINS=12;
+function login(){const L=$('login');L.hidden=false;pin=[];if(LG&&!LG.bad){L.innerHTML=`<div><h2 class="t">${LG.n}番</h2><p>学級コード ${esc(LG.c)} で入っています。</p><button class="go" id="lx">とじる</button><button id="lo">ほかの人にかわる</button></div>`;$('lx').onclick=()=>L.hidden=true;$('lo').onclick=async()=>{$('lo').disabled=true;if(dirty){await sync();if(dirty){$('lo').textContent='記録を送れないので、まだかわれないよ';return}}LG=null;localStorage.removeItem('kb-login');let g={};try{g=JSON.parse(localStorage.getItem(GK)||'{}')}catch{}load(g);PR.who='';raw();L.hidden=true;home()};return}
+ L.innerHTML=`<div><h2 class="t">学級コードで入る</h2><p>記録が先生にとどいて、ほかのタブレットでも続きから遊べるよ。</p><div class="lf"><label>学級コード<input id="lc" autocomplete="off" autocapitalize="characters" maxlength="12" value="${esc(LG?.c||'')}"></label><label>出席番号<input id="ln" type="number" inputmode="numeric" min="1" max="99" value="${LG?.n||''}"></label></div><p>絵のあいことば（3つ、じゅんばんにおす）　<b id="lp">○○○</b></p><div class="pins">${DOUBUTSU.slice(0,PINS).map((d,i)=>`<button data-i="${i}" aria-label="${d.n}">${doubutsuE(i)}</button>`).join('')}</div><p id="lm" role="status"></p><div class="row2"><button class="go" id="lg" disabled>入る</button><button id="lx">やめる</button></div></div>`;
+ const up=()=>{$('lp').textContent='●'.repeat(pin.length)+'○'.repeat(3-pin.length);$('lg').disabled=pin.length<3||!$('lc').value.trim()||!$('ln').value};$('lc').oninput=$('ln').oninput=up;$('lx').onclick=()=>L.hidden=true;
+ L.querySelector('.pins').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;if(pin.length===3)pin=[];pin.push(+b.dataset.i);up()};
+ let nw=false,first='';$('lg').onclick=async()=>{const o={c:$('lc').value.trim().toUpperCase(),n:+$('ln').value,p:pin.join('-')},b=$('lg');if(nw&&first!==o.p){$('lm').textContent='1回目とちがうよ。もう一度、同じ絵を3つえらんでね。';nw=false;first='';pin=[];up();return}b.disabled=true;$('lm').textContent='たしかめています…';let r;try{r=await api({a:'login',...o,nw})}catch{}
+  if(r?.ok){LG=o;try{localStorage.setItem('kb-login',JSON.stringify(LG))}catch{}enter(r);L.hidden=true;return}
+  if(r?.err==='new'){nw=true;first=o.p;pin=[];up();$('lm').textContent='はじめてだね。わすれないように、もう一度同じ絵を3つえらんで「入る」をおしてね。';return}nw=false;$('lm').textContent=emsg(r?.err);pin=[];up()}}
+// 入った時：同じ人の記録なら新しいほう、ちがう人なら先生のところにある記録を使う
+function enter(r){const id=LG.c+'-'+LG.n;let d=null;try{d=r.data?JSON.parse(r.data):null}catch{}
+ if(PR.who===id){if(d&&(d.t||0)>(PR.t||0))load(d);else dirty=true}else{if(!PR.who)try{localStorage.setItem(GK,JSON.stringify(dataOf()))}catch{}if(d)load(d);else{if(PR.who)load({});dirty=true}}
+ PR.who=id;S.conf='';raw();applyConf(r.conf);home(true);syncSoon(500)}
+$('net').onclick=login;$('login').onclick=e=>{if(e.target===$('login'))$('login').hidden=true};
+/* 遊び終わったら、言葉ごとの正解・まちがいを数えて保存し、先生に送る */
+function afterPlay(g){PR.plays++;PR.kills+=g.kills||0;for(const d of g.done){const a=PR.tm[d.w]=PR.tm[d.w]||[0,0];a[d.ok&&!d.miss?0:1]++}save();netMark();syncSoon()}
+/* ---- 違う端末で開く（QRコード） ---- */
 const PAGE=/^https?:/.test(location.protocol)?location.href.split(/[?#]/)[0]:'';$('qb').hidden=!PAGE||typeof qrcode!=='function';
 $('qb').onclick=()=>{const Q=$('qr'),q=qrcode(0,'M');q.addData(PAGE);q.make();
- Q.innerHTML=`<div><h2 class="t">違う端末で開く</h2><p>開きたい端末のカメラで、このQRコードを読みとってね。</p>${q.createSvgTag({cellSize:8,margin:32,scalable:true})}<p id="qu">${esc(PAGE)}</p><p>メダル・経験値・飾りは、端末ごとに別々になるよ。記録を先生に送るときは、開いた端末でも「学級コードで入る」から入ってね。</p><button class="go" id="qx">とじる</button></div>`;
+ Q.innerHTML=`<div><h2 class="t">違う端末で開く</h2><p>開きたい端末のカメラで、このQRコードを読みとってね。</p>${q.createSvgTag({cellSize:8,margin:32,scalable:true})}<p id="qu">${esc(PAGE)}</p><p>${API?'続きから遊ぶときは、開いた端末でも同じ学級コードで入ってね。':'メダルや記録は、端末ごとに別々になるよ。'}</p><button class="go" id="qx">とじる</button></div>`;
  Q.hidden=false;$('qx').onclick=()=>{Q.hidden=true;$('qb').focus()};$('qx').focus()};
 $('qr').onclick=e=>{if(e.target===$('qr'))$('qr').hidden=true};
-const EP=typeof window.KB_ENDPOINT==='string'&&/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(window.KB_ENDPOINT.trim())?window.KB_ENDPOINT.trim():'';
-async function api(body){const r=await fetch(EP,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),redirect:'follow'});if(!r.ok)throw'net';return r.json()}
-const cmsg=t=>{$('cmsg').textContent=t;netMark()};let ct=0;
-// 参加コードは、先生がその日に出す6けたの数字。日付が変わると使えなくなるので、端末に残っていても消す
-const codeOk=()=>!!(ME.k&&ME.c&&ME.d===today());
-async function checkClass(){const k=ME.k;if(!k)return cmsg('先生から今日のコード（6けた）を聞いて入れてね。');if(k.length<6)return cmsg('コードは6けたの数字です。');cmsg('コードを確かめています…');
- try{const r=await api({a:'check',k});if(k!==ME.k)return;if(r.ok){ME.c=String(r.c);ME.d=today();store.set('me',ME);cmsg(`今日は${r.c}組の記録として先生に送ります。`);flush(false)}else{ME.c='';store.set('me',ME);cmsg(r.err==='locked'?'いまは確かめられません。しばらくしてから入れ直してください。':'このコードは使えません。今日のコードか、先生に確かめてください。')}}
- catch{cmsg('いまはつながりません。通信を確かめてください。記録はあとで送ります。')}}
-if(EP){$('kwrap').hidden=true;$('cwrap').hidden=false;if(!codeOk()){ME.k='';ME.c='';store.set('me',ME)}$('ccode').value=ME.k||'';if(codeOk())cmsg(`今日は${ME.c}組の記録として先生に送ります。`);else checkClass()}
-$('ccode').oninput=()=>{const v=$('ccode').value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/\D/g,'').slice(0,6);if(v!==$('ccode').value)$('ccode').value=v;ME.k=v;ME.c='';store.set('me',ME);clearTimeout(ct);ct=setTimeout(checkClass,400)};
-const codeOut=(note,code)=>{$('recbox').hidden=false;$('codenote').textContent=note;$('code').hidden=$('copy').hidden=!code;if(code)$('code').value=code};
-let flushing=false;
-async function flush(showIt){if(!EP||flushing)return;const q=store.get('q',[]);if(!q.length)return;
- if(!codeOk()){if(showIt)codeOut('今日の学級コードが入っていないので、まだ送っていません。ホームの右上の「学級コードで入る」から今日のコードを入れると、この記録も先生に届きます。');return}
- flushing=true;let more=false;
- try{const r=await api({a:'send',k:ME.k,r:q.slice(0,30)});if(!r.ok)throw r.err||'ng';const done=new Set(r.ids||[]);const left=store.get('q',[]).filter(x=>!done.has(x.i)&&!q.slice(0,30).some(y=>y.i===x.i));store.set('q',left);more=left.length>0;
-  if(showIt)codeOut(`${ME.c}組${ME.b}番の記録を先生に送りました。`)}
- catch(e){if(e==='class'){ME.c='';store.set('me',ME);if(!$('home').hidden)checkClass()}if(showIt)codeOut(e==='class'?'学級コードが今日のものではないため、まだ送っていません。ホームの右上の「学級コードで入る」から今日のコードを入れ直すと届きます。':'いまは送れませんでした。次にこのページを開いたとき、もう一度送ります。急ぐときは、下のコードをコピーして先生に送ってください。',$('code').value)}
- flushing=false;if(more)flush(false)}
-if(EP)setTimeout(()=>flush(false),1500);
-function sendRecord(g,ok){$('recbox').hidden=true;$('code').value='';if(g.mode==='prac'||!g.done.length)return;
- const id=EP?ME.b:ME.c&&ME.b;if(!id){codeOut(EP?'ホームの右上の「学級コードで入る」から今日のコードと出席番号を入れると、記録が先生に届きます。':'ホームの右上のボタンから組と出席番号を選ぶと、記録コードが出ます。');return}
- const r={i:Date.now().toString(36)+Math.random().toString(36).slice(2,6),c:+ME.c||1,b:+ME.b,t:Math.round(Date.now()/1000),l:KAN(g.gr)?'g'+g.gr:g.gr,s:g.mode==='chal'?0:+S.sp,p:Math.min(1e6,g.score),o:Math.min(100,ok),n:Math.min(100,g.done.length),m:Math.min(100,g.max),x:[...new Set(g.done.filter(d=>!d.ok||d.miss).map(d=>d.w))].filter(w=>w.length<=10).slice(0,30),r:0};
- const all=store.get('rec',[]);all.push(r);store.set('rec',all.slice(-100));$('code').value=enc([r]);
- if(EP){codeOut('先生に記録を送っています…');const q=store.get('q',[]);q.push(r);store.set('q',q.slice(-100));flush(true)}else codeOut(`${ME.c}組${ME.b}番の記録です。コピーして先生に送ってください。`,$('code').value)}
-const sum=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return(h>>>0).toString(36)};
-function enc(recs){const u=new TextEncoder().encode(JSON.stringify(recs));let b='';for(const c of u)b+=String.fromCharCode(c);const body=btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return'KB1.'+body+'.'+sum(body)}
-function dec(body,h){if(sum(body)!==h)return null;try{const b=atob(body.replace(/-/g,'+').replace(/_/g,'/'));const a=JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))));return Array.isArray(a)?a.map(valid).filter(Boolean):null}catch{return null}}
-const int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
-function valid(r){if(!r||typeof r!=='object')return null;const L=OPT.lv.map(o=>o[0]);
- if(!/^[0-9a-z]{6,20}$/.test(r.i)||!int(r.c,1,9)||!int(r.b,1,45)||!int(r.t,1.5e9,4e9)||!L.includes(r.l)||![0,20,12,7].includes(r.s)||!int(r.p,0,1e6)||!int(r.o,0,100)||!int(r.n,0,100)||!int(r.m,0,100)||!Array.isArray(r.x))return null;
- return{i:r.i,c:r.c,b:r.b,t:r.t,l:r.l,s:r.s,p:r.p,o:r.o,n:r.n,m:r.m,x:r.x.filter(w=>typeof w==='string'&&w.length<=10).slice(0,30),r:r.r?1:0}}
-async function copyFrom(ta,btn){try{await navigator.clipboard.writeText(ta.value);btn.textContent='コピーしました'}catch{ta.focus();ta.select();btn.textContent='選んだ文字をコピーしてください'}setTimeout(()=>btn.textContent='コピー',2500)}
-$('copy').onclick=()=>copyFrom($('code'),$('copy'));$('copy2').onclick=()=>copyFrom($('code2'),$('copy2'));
-$('allcode').onclick=e=>{e.preventDefault();const a=store.get('rec',[]).slice(-30);$('code2').hidden=$('copy2').hidden=!a.length;
- $('codesnote').textContent=a.length?`この端末に残っている最新${a.length}回分の記録です。先生に送りそびれた記録があるときに使ってください。すでに送った記録が入っていても、先生の画面では重ねて数えません。`:'この端末にはまだ記録がありません。出席番号を選んでからステージかチャレンジで遊ぶと記録が残ります。';
- $('code2').value=a.length?enc(a):'';show('codes')};
+if(LG)syncSoon(1500);
+home();requestAnimationFrame(frame);

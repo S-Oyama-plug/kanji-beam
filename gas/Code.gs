@@ -1,42 +1,81 @@
 /**
  * 漢字ビーム　記録の受け取り口（Google Apps Script）
+ * 漢字パンチと同じしくみです。
  *
- * このファイルは、記録を保存するスプレッドシートの
- * 「拡張機能 → Apps Script」に貼りつけて使います。
- * 最初に一度だけ、関数「setup」を実行してください。
+ * スプレッドシートの「拡張機能 → Apps Script」に貼りつけて使います。
+ * 貼りつけたら、関数「setup」を一度だけ実行してください。
  *
  * シート
- *   今日のコード … 先生が先生用の画面で出した参加コード（6けたの数字）。その日だけ使える
- *   記録 … 児童から届いた記録（1回遊ぶごとに1行）
- *   設定 … 先生用コード（B1）。先生用の画面を開くときに入れる
- *   学級 … 前の版で使っていた固定の学級コード。いまは使わない（残っていてもかまわない）
- *
- * Code.gs を書きかえたら「デプロイ」→「デプロイを管理」で、今のデプロイを新しいバージョンに更新する。
+ *   設定   … 学級コードと、その学級で出す学年・単元
+ *   記録   … 児童1人につき1行。出席番号だけで区別し、名前は受け取らない
+ *   漢字別 … メニュー「漢字ビーム → 漢字ごとの集計を更新」で作る
+ * 前の版の「記録」「設定」シートがあれば、setup のときに「（前の版）」を付けた名前に変えて残します。
  */
+const VERSION = 5;
+const HEAD = ['学級コード', '出席番号', 'あいことば', '最後に遊んだ日時', '遊んだ回数', '正解した数', 'クリア1', 'クリア2', 'たおした妖怪', 'チャレンジ最高', '今のメダル', '集めたメダル', '飛行機', '飾り', '苦手な言葉', 'データ（さわらない）'];
+const GRADES = { '小1': '1', '小2': '2', '小3': '3', '小4': '4', '小5': '5', '小6': '6', '中学': 'jh', '難読': 'hd' };
 
-const SH_CLASS = '学級', SH_REC = '記録', SH_CONF = '設定', SH_DAY = '今日のコード';
-const VERSION = 4; // 4：参加コードを1日ごとに先生が出す方式
-const HEAD = ['記録ID', '学級コード', '組', '番号', '日時', '問題', '速さ', '得点', '正答数', '問題数', '最高連続', 'やり直し', '間違えた漢字', '受信日時'];
-const LV = { g1: '1年', g2: '2年', g3: '3年', g4: '4年', g5: '5年', g6: '6年', mix: '全学年', jh: '中学', hd: '難読', own: '自作' };
-const SP = { 0: '練習', 20: 'ゆっくり', 12: 'ふつう', 7: 'はやい' };
-
-/** 最初に一度だけ実行する。シートと先生用コードを作る */
 function setup() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  daySheet_();
-  let r = ss.getSheetByName(SH_REC);
-  if (!r) {
-    r = ss.insertSheet(SH_REC);
-    r.appendRow(HEAD);
-    r.setFrozenRows(1);
-  }
-  let s = ss.getSheetByName(SH_CONF);
+  // 前の版のシート（1回ごとの記録・先生用コード）は、名前を変えて残す
+  const old = (name, first) => { const o = ss.getSheetByName(name); if (o && String(o.getRange('A1').getValue()) === first) o.setName(name + '（前の版）'); };
+  old('記録', '記録ID'); old('設定', '先生用コード');
+  let s = ss.getSheetByName('設定');
   if (!s) {
-    s = ss.insertSheet(SH_CONF);
-    s.getRange('A1:B1').setValues([['先生用コード', newCode_(10)]]);
-    s.getRange('A2').setValue('先生用の画面を開くときに入れるコードです。児童には教えないでください。変えるときはB1を書きかえます。');
+    s = ss.insertSheet('設定', 0);
+    s.getRange('A1:D1').setValues([['学級コード', '学年（小1〜小6、中学、難読。空なら児童が選ぶ）', '単元の番号（ここまで出す。空なら全部）', 'メモ']]);
+    s.getRange('A:C').setNumberFormat('@');
+    s.getRange('A2:D2').setValues([[newCode_(6), '', '', '学級ごとに1行ずつ足せます。コードは自由に決められます']]);
   }
-  Logger.log('準備ができました。「今日のコード」「記録」「設定」のシートを確かめてください。');
+  let r = ss.getSheetByName('記録');
+  if (!r) {
+    r = ss.insertSheet('記録', 1);
+    r.getRange(1, 1, 1, HEAD.length).setValues([HEAD]);
+    r.getRange('A:C').setNumberFormat('@');
+    r.setFrozenRows(1);
+    r.hideColumns(HEAD.length);
+  }
+  const blank = ss.getSheetByName('シート1') || ss.getSheetByName('Sheet1');
+  if (blank && blank.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(blank);
+  Logger.log('準備ができました。「設定」シートのA2が学級コードです。');
+}
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('漢字ビーム')
+    .addItem('漢字ごとの集計を更新', 'summary')
+    .addItem('選んだ行のあいことばを消す', 'clearPass').addToUi();
+}
+
+/** あいことばを忘れた児童の行を選んで実行する。次に入るとき、決め直せる */
+function clearPass() {
+  const s = SpreadsheetApp.getActiveSheet();
+  if (s.getName() !== '記録') { SpreadsheetApp.getUi().alert('「記録」シートで、児童の行を選んでください。'); return; }
+  const r = s.getActiveRange();
+  for (let i = r.getRow(); i <= r.getLastRow(); i++) if (i > 1) s.getRange(i, 3).setValue('');
+  SpreadsheetApp.getUi().alert('あいことばを消しました。');
+}
+
+/** 記録シートから、言葉ごとの正解とまちがいを数える */
+function summary() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), r = ss.getSheetByName('記録'), n = r.getLastRow() - 1, m = {};
+  if (n > 0) r.getRange(2, 1, n, HEAD.length).getValues().forEach(v => {
+    let d; try { d = JSON.parse(v[HEAD.length - 1]); } catch (_) { return; }
+    Object.keys(d.tm || {}).forEach(k => {
+      const key = v[0] + '\t' + k, a = m[key] = m[key] || { ok: 0, ng: 0, who: [] };
+      a.ok += d.tm[k][0]; a.ng += d.tm[k][1];
+      if (d.tm[k][1] > 0) a.who.push([Number(v[1]), d.tm[k][1]]);
+    });
+  });
+  const rows = Object.keys(m).map(key => {
+    const p = key.split('\t'), a = m[key];
+    return [p[0], p[1], a.ok, a.ng, Math.round(a.ng / (a.ok + a.ng) * 100) / 100, a.who.sort((x, y) => y[1] - x[1]).map(w => w[0]).join('、')];
+  }).sort((x, y) => String(x[0]).localeCompare(String(y[0])) || y[3] - x[3]);
+  const s = ss.getSheetByName('漢字別') || ss.insertSheet('漢字別');
+  s.clear();
+  s.getRange('A:B').setNumberFormat('@'); s.getRange('F:F').setNumberFormat('@');
+  s.getRange(1, 1, 1, 6).setValues([['学級コード', '言葉', '正解', 'まちがい・パス', 'まちがいの割合', 'まちがえた児童（出席番号、多い順）']]);
+  if (rows.length) { s.getRange(2, 1, rows.length, 6).setValues(rows); s.getRange(2, 5, rows.length, 1).setNumberFormat('0%'); }
+  s.setFrozenRows(1);
 }
 
 function newCode_(n) {
@@ -47,209 +86,89 @@ function newCode_(n) {
 }
 
 /* ---------- 受け取り ---------- */
-
-function doGet() {
-  return out_({ ok: true, app: 'kanji-beam', v: VERSION });
-}
+function doGet() { return out_({ ok: true, app: 'kanji-beam', v: VERSION }); }
 
 function doPost(e) {
   let q;
   try { q = JSON.parse(e.postData.contents); } catch (_) { return out_({ ok: false, err: 'bad' }); }
   try {
-    switch (q && q.a) {
-      case 'check': return out_(check_(q));
-      case 'send': return out_(send_(q));
-      case 'list': return out_(teacher_(q, list_));
-      case 'add': return out_(teacher_(q, add_));
-      case 'del': return out_(teacher_(q, del_));
-      case 'codes': return out_(teacher_(q, codes_));
-      case 'issue': return out_(teacher_(q, issue_));
-      default: return out_({ ok: false, err: 'bad' });
-    }
+    const f = { login: login_, save: save_ }[q && q.a];
+    return out_(f ? f(q) : { ok: false, err: 'bad' });
   } catch (err) {
     console.error(err);
     return out_({ ok: false, err: 'server' });
   }
 }
 
-function out_(o) {
-  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
-}
+function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+const cache_ = () => CacheService.getScriptCache();
+const lock_ = f => { const l = LockService.getScriptLock(); l.waitLock(15000); try { return f(); } finally { l.releaseLock(); } };
 
-/* ---------- 今日の参加コード ---------- */
-
-/** 日本時間の今日の日付（例 2026-12-23） */
-function today_() { return Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd'); }
-
-function daySheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let d = ss.getSheetByName(SH_DAY);
-  if (!d) {
-    d = ss.insertSheet(SH_DAY);
-    d.appendRow(['日付', '組', '参加コード', '出した時刻']);
-    d.setFrozenRows(1);
-  }
-  return d;
-}
-
-/** 今日出したコードの一覧 {組: コード} */
-function todayCodes_() {
-  const v = daySheet_().getDataRange().getDisplayValues(), t = today_(), m = {};
-  for (let i = 1; i < v.length; i++) if (v[i][0] === t && /^\d{6}$/.test(v[i][2])) m[Number(v[i][1])] = v[i][2];
-  return m;
-}
-
-/** 参加コード → 組。今日出したコードでなければ null */
-function findClass_(code) {
-  code = String(code || '').trim();
-  if (!/^\d{6}$/.test(code)) return null;
-  const m = todayCodes_();
-  for (const c in m) if (m[c] === code) return { k: code, c: Number(c) };
-  return null;
-}
-
-function codes_() { return { ok: true, day: today_(), codes: todayCodes_() }; }
-
-/** 組の今日のコードを出す。もう出していればそれを返す。renew のときは作り直す */
-function issue_(q) {
-  const c = Number(q.c);
-  if (!int_(c, 1, 9)) return { ok: false, err: 'bad' };
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    const sh = daySheet_(), t = today_(), v = sh.getDataRange().getDisplayValues();
-    let row = 0;
-    const used = new Set();
-    for (let i = 1; i < v.length; i++) {
-      if (v[i][0] !== t) continue;
-      if (Number(v[i][1]) === c) row = i + 1; else used.add(v[i][2]);
-    }
-    if (row && !q.renew) return { ok: true, day: t, c: c, code: v[row - 1][2] };
-    let code;
-    do { code = String(Math.floor(Math.random() * 1e6)).padStart(6, '0'); } while (used.has(code) || (row && code === v[row - 1][2]));
-    const vals = [[t, c, code, new Date()]];
-    // 日付とコードは文字のまま保存する（日付に変わったり、0で始まるコードの0が消えたりしないように）
-    const rg = sh.getRange(row || sh.getLastRow() + 1, 1, 1, 4);
-    rg.setNumberFormats([['@', '0', '@', 'yyyy/MM/dd HH:mm']]).setValues(vals);
-    return { ok: true, day: t, c: c, code: code };
-  } finally { lock.releaseLock(); }
-}
-
-function check_(q) {
-  if (tooMany_('c')) return { ok: false, err: 'locked' };
-  const cl = findClass_(q.k);
-  if (!cl) { miss_('c'); return { ok: false, err: 'class' }; }
-  return { ok: true, c: cl.c };
-}
-
-/** 児童の端末から届いた記録を保存する */
-function send_(q) {
-  if (tooMany_('c')) return { ok: false, err: 'locked' };
-  const cl = findClass_(q.k);
-  if (!cl) { miss_('c'); return { ok: false, err: 'class' }; }
-  const recs = (Array.isArray(q.r) ? q.r : []).slice(0, 30).map(valid_).filter(Boolean);
-  recs.forEach(function (r) { r.c = cl.c; }); // 組は学級コードから決める
-  const n = write_(recs, cl.k);
-  return { ok: true, saved: n, ids: recs.map(function (r) { return r.i; }) };
-}
-
-/* ---------- 先生用 ---------- */
-
-function teacher_(q, f) {
-  if (tooMany_('t')) return { ok: false, err: 'locked' };
-  const key = String(SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH_CONF).getRange('B1').getValue()).trim();
-  if (!key || String(q.t || '').trim() !== key) { miss_('t'); Utilities.sleep(800); return { ok: false, err: 'key' }; }
-  return f(q);
-}
-
-function list_() {
-  const v = recSheet_().getDataRange().getValues();
-  const r = [];
-  for (let i = 1; i < v.length; i++) {
-    const x = v[i];
-    if (!x[0]) continue;
-    const t = x[4] instanceof Date ? Math.round(x[4].getTime() / 1000) : 0;
-    r.push({
-      i: String(x[0]), c: Number(x[2]), b: Number(x[3]), t: t,
-      l: keyOf_(LV, x[5]), s: Number(keyOf_(SP, x[6])),
-      p: Number(x[7]), o: Number(x[8]), n: Number(x[9]), m: Number(x[10]),
-      r: x[11] ? 1 : 0,
-      x: String(x[12] || '').split('、').map(unesc_).filter(String),
+/** 学級の設定。60秒だけ覚えておく */
+function conf_(c) {
+  const k = 'conf', hit = cache_().get(k);
+  let m = hit && JSON.parse(hit);
+  if (!m) {
+    m = {};
+    const s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('設定'), n = s.getLastRow() - 1;
+    if (n > 0) s.getRange(2, 1, n, 3).getValues().forEach(v => {
+      const code = String(v[0]).trim().toUpperCase();
+      if (code) m[code] = { gr: GRADES[String(v[1]).trim()] || '', unit: Math.max(0, parseInt(v[2], 10) || 0) };
     });
+    cache_().put(k, JSON.stringify(m), 60);
   }
-  return { ok: true, r: r };
+  return m[c];
 }
 
-/** 先生用の画面に貼りつけた記録コードの分を保存する */
-function add_(q) {
-  const recs = (Array.isArray(q.r) ? q.r : []).slice(0, 2000).map(valid_).filter(Boolean);
-  return { ok: true, saved: write_(recs, '') };
+/** 学級コード・出席番号・あいことばを確かめる */
+function who_(q) {
+  const c = String(q.c || '').trim().toUpperCase(), n = parseInt(q.n, 10), p = String(q.p || '');
+  if (!/^[A-Z0-9]{3,12}$/.test(c) || !(n >= 1 && n <= 99) || (p && !/^\d{1,2}-\d{1,2}-\d{1,2}$/.test(p))) return { err: 'bad' };
+  const miss = 'miss:' + c + n, m = Number(cache_().get(miss) || 0);
+  if (m >= 8) return { err: 'locked' };
+  const conf = conf_(c);
+  if (!conf) return { err: 'code' };
+  return { c: c, n: n, p: p, conf: conf, miss: () => cache_().put(miss, String(m + 1), 300) };
 }
 
-function del_(q) {
-  const ids = new Set((Array.isArray(q.ids) ? q.ids : []).map(String));
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    const sh = recSheet_();
-    const v = sh.getDataRange().getValues();
-    const keep = v.filter(function (x, i) { return i === 0 || !ids.has(String(x[0])); });
-    const n = v.length - keep.length;
-    if (n) {
-      sh.getRange(1, 1, v.length, HEAD.length).clearContent();
-      sh.getRange(1, 1, keep.length, HEAD.length).setValues(keep);
-    }
-    return { ok: true, deleted: n };
-  } finally { lock.releaseLock(); }
+function rowOf_(s, c, n) {
+  const k = 'row:' + c + ':' + n, hit = Number(cache_().get(k) || 0);
+  if (hit) { const v = s.getRange(hit, 1, 1, 2).getValues()[0]; if (String(v[0]) === c && Number(v[1]) === n) return hit; }
+  const m = s.getLastRow() - 1;
+  if (m < 1) return 0;
+  const a = s.getRange(2, 1, m, 2).getValues();
+  for (let i = 0; i < m; i++) if (String(a[i][0]) === c && Number(a[i][1]) === n) { cache_().put(k, String(i + 2), 21600); return i + 2; }
+  return 0;
 }
 
-/* ---------- 共通 ---------- */
-
-function recSheet_() { return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH_REC); }
-
-/** 記録を行にして足す。同じ記録IDはもう一度書かない */
-function write_(recs, code) {
-  if (!recs.length) return 0;
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    const sh = recSheet_();
-    const last = sh.getLastRow();
-    const have = new Set(last > 1 ? sh.getRange(2, 1, last - 1, 1).getValues().map(function (x) { return String(x[0]); }) : []);
-    const now = new Date();
-    const rows = [];
-    recs.forEach(function (r) {
-      if (have.has(r.i)) return;
-      have.add(r.i);
-      rows.push([r.i, code, r.c, r.b, new Date(r.t * 1000), LV[r.l], SP[r.s], r.p, r.o, r.n, r.m, r.r ? 'はい' : '',
-        r.x.map(esc_).join('、'), now]);
+function login_(q) {
+  const w = who_(q);
+  if (w.err) return { ok: false, err: w.err };
+  const s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('記録');
+  let r = rowOf_(s, w.c, w.n), v = r ? s.getRange(r, 1, 1, HEAD.length).getValues()[0] : null;
+  if (!v || !String(v[2])) {
+    if (!q.nw || !w.p) return { ok: false, err: 'new' }; // まだあいことばがない。決めてもらう
+    const res = lock_(() => {
+      r = rowOf_(s, w.c, w.n);
+      if (r) { if (String(s.getRange(r, 3).getValue())) return 'pw'; s.getRange(r, 3).setValue(w.p); }
+      else { r = s.getLastRow() + 1; s.getRange(r, 1, 1, 3).setNumberFormat('@').setValues([[w.c, String(w.n), w.p]]); SpreadsheetApp.flush(); }
     });
-    if (rows.length) sh.getRange(last + 1, 1, rows.length, HEAD.length).setValues(rows);
-    return rows.length;
-  } finally { lock.releaseLock(); }
+    if (res) return { ok: false, err: res };
+    v = s.getRange(r, 1, 1, HEAD.length).getValues()[0];
+  }
+  if (String(v[2]) !== w.p) { if (w.p) w.miss(); return { ok: false, err: 'pw' }; }
+  return { ok: true, data: String(v[HEAD.length - 1] || ''), conf: w.conf };
 }
 
-function int_(v, a, b) { return typeof v === 'number' && Math.floor(v) === v && v >= a && v <= b; }
-
-function valid_(r) {
-  if (!r || typeof r !== 'object') return null;
-  if (!/^[0-9a-z]{6,20}$/.test(r.i) || !int_(r.c, 1, 9) || !int_(r.b, 1, 45) || !int_(r.t, 1.5e9, 4e9) ||
-    !(r.l in LV) || !(r.s in SP) || !int_(r.p, 0, 1e6) || !int_(r.o, 0, 100) || !int_(r.n, 0, 100) || !int_(r.m, 0, 100) ||
-    !Array.isArray(r.x)) return null;
-  const x = r.x.filter(function (w) { return typeof w === 'string' && w.length >= 1 && w.length <= 10 && w.indexOf('、') < 0; }).slice(0, 30);
-  return { i: r.i, c: r.c, b: r.b, t: r.t, l: r.l, s: r.s, p: r.p, o: r.o, n: r.n, m: r.m, x: x, r: r.r ? 1 : 0 };
-}
-
-/** = + - @ で始まる文字が数式として動かないようにする */
-function esc_(w) { return /^[=+\-@]/.test(w) ? "'" + w : w; }
-function unesc_(w) { return w.charAt(0) === "'" ? w.slice(1) : w; }
-function keyOf_(o, v) { for (const k in o) if (o[k] === v) return k; return ''; }
-
-/** まちがったコードが続いたら10分止める */
-function tooMany_(kind) {
-  return Number(CacheService.getScriptCache().get('miss_' + kind) || 0) >= (kind === 't' ? 10 : 300);
-}
-function miss_(kind) {
-  const c = CacheService.getScriptCache(), k = 'miss_' + kind;
-  c.put(k, String(Number(c.get(k) || 0) + 1), 600);
+function save_(q) {
+  const w = who_(q);
+  if (w.err) return { ok: false, err: w.err };
+  const s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('記録'), r = rowOf_(s, w.c, w.n);
+  if (!r) return { ok: false, err: 'pw' };
+  if (String(s.getRange(r, 3).getValue()) !== w.p) { w.miss(); return { ok: false, err: 'pw' }; }
+  const data = JSON.stringify(q.data || {}), a = q.sum || {}, num = x => Math.max(0, Math.min(1e7, Number(x) || 0));
+  if (data.length > 45000) return { ok: false, err: 'big' };
+  const weak = String(a.weak || '').split('、').map(w => w.replace(/[^\u3041-\u30ff\u4e00-\u9fff々]/g, '').slice(0, 10)).filter(String).slice(0, 10).join('、');
+  s.getRange(r, 4, 1, HEAD.length - 3).setValues([[new Date(), num(a.plays), num(a.ok), num(a.c1), num(a.c2), num(a.boss), num(a.best), num(a.medal), num(a.total), num(a.own), num(a.item), weak, data]]);
+  return { ok: true, conf: w.conf };
 }
