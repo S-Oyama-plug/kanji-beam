@@ -38,6 +38,7 @@ a{color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #nlist{display:grid;gap:12px;margin:14px 0}#nlist.s{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}#nlist.z{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}#nlist button{background:var(--dk);padding:8px;line-height:1.3;min-height:112px}#nlist .no{font-size:42px;display:block;line-height:1.1}#nlist b{display:inline-block;border-radius:99px;padding:1px 12px;font-size:16px;background:#fff3;margin-top:4px}#nlist small{font-size:13px;display:block;font-weight:400;margin-top:3px}#nlist .c1{border-color:var(--y)}#nlist .c1 b{background:var(--y);color:var(--ink)}#nlist .c2{border-color:var(--y);background:linear-gradient(120deg,#d8264ed9,#f79a1cd9,#1fbf8ad9,#2a6fe0d9)}#nlist .c2 b{background:#fff;color:var(--red)}#nlist.z button{background:#fff;color:var(--ink)}#nlist img{width:120px;height:100px;display:block;margin:auto;object-fit:contain}#nlist.z button[aria-pressed=true]{background:var(--y);border-color:var(--red)}#nlist.z .lk{background:#fffb}#nlist .lk img{filter:brightness(0);opacity:.55}#nlist h3{grid-column:1/-1;margin:10px 0 0}#nlist.z{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}#nlist .evo{display:flex;justify-content:center;align-items:center;gap:2px;margin-top:6px;border-top:2px dashed #0002;padding-top:6px}#nlist .evo span{display:block;width:52px}#nlist .evo img{width:48px;height:44px;opacity:.45}#nlist .evo .on img{opacity:1}#nlist .evo .lk img{filter:brightness(0);opacity:.4}#nlist .evo i{display:block;font-style:normal;font-size:11px;font-weight:400}#nlist .evo em{font-style:normal;font-size:11px;opacity:.6}#nlist .evn{font-size:11px!important;opacity:.8}#nlist .bar{display:block;margin:4px auto 0;max-width:110px;background:#0002}
 .hnote{margin:6px auto 0;max-width:760px;width:100%;box-sizing:border-box;background:#17131fd9;color:#fff;border-radius:10px;padding:3px 12px;font-size:13px;font-weight:700;text-align:center;line-height:1.5}.hnote b{color:#ffe14a}
+.mdh{position:fixed;inset:0;z-index:60;background:#000b;display:grid;place-items:center;padding:12px}.mdh>div{background:#fff;color:#17131f;width:min(100%,680px);max-height:92vh;overflow:auto;border:4px solid #17131f;border-radius:16px;padding:14px 18px;text-align:left;font:500 15px/1.6 "Hiragino Sans","BIZ UDPGothic",sans-serif}.mdh h2{margin:0 0 6px;font-size:22px}.mdh h3{margin:14px 0 4px;font-size:16px;border-left:6px solid #ffb02e;padding-left:8px}.mdh table{border-collapse:collapse;width:100%}.mdh th,.mdh td{border-bottom:1px solid #0002;padding:5px 6px;vertical-align:top;text-align:left}.mdh th{font-weight:700;width:45%}.mdh p{margin:4px 0}.mdh .x{display:block;margin:14px auto 0;min-width:160px;font:700 16px/1 inherit;padding:12px;border-radius:12px;border:3px solid #17131f;background:#ffe14a;color:#17131f;cursor:pointer}.mdh .nt{color:#555;font-size:13px}
 </style><script src="config.js?v=6"></script></head><body><canvas id="cv" aria-hidden="true"></canvas>
 
 <style>
@@ -55,7 +56,7 @@ a{color:inherit}
 <div id="top"><div id="rank"></div><div id="xp"><span id="xpt"></span><div class="bar x"><i id="xpb"></i></div></div><div id="coin"></div><button id="qb" hidden>違う端末で開く</button><button id="optb">設定</button><button id="net">学級コードで入る</button></div>
 <div class="col" id="left"><span>いっしょに戦うなかま</span><button id="nkc"></button><span>コスチューム</span><button id="kzc"></button><span>今日のミッション</span><div id="dmc"></div></div>
 <div id="mid"><h1 class="t">漢字<b>ビーム</b></h1><div></div><div id="low"><div id="who"></div><div id="ptm"></div></div></div>
-<div class="col"><button data-g="g" style="background:#e0457f">ガチャ</button><button data-g="k" style="background:#ff7a1a">コスチューム</button><button data-g="n" style="background:#3569e0">なかま</button></div>
+<div class="col"><button data-g="g" style="background:#e0457f">ガチャ</button><button data-g="k" style="background:#ff7a1a">コスチューム</button><button data-g="n" style="background:#3569e0">なかま</button><button id="mdhB" style="background:#2a9d4e">メダルのもらい方</button></div>
 <div id="bot"><div id="modes"><button data-m="stage" style="--c:#ff7a1a">ステージ<small>妖怪のHPを0にしてクリア</small></button><button data-m="chal" style="--c:#d8264e">チャレンジ<small id="bestTxt">5分で何問読めるか</small></button><button data-m="prac" style="--c:#2a9d4e">練習<small>時間制限なし。じっくり読める</small></button></div>
 <div id="gob"><button id="setb"></button><button id="go" class="go">スタート！</button></div><p class="hnote"><b>注意</b>　おうちの人に決められた時間を守って取り組みましょう。プレイ時間は記録されています。</p></div>
 <div id="csel" class="sh" hidden><div style="max-width:620px"><div class="hd"><h2 class="t">チャレンジ</h2><button data-x>とじる</button></div><div id="cg"><button class="go" id="c5">5分チャレンジ<small>5分で何問読めるか</small><small id="c5b"></small></button><button class="go" id="c50">50問トライ<small>50問を どれだけ速く読めるか</small><small id="c50b"></small></button></div></div></div>
@@ -145,4 +146,23 @@ a{color:inherit}
 <div id="eb"></div><ul id="list"></ul></div></main>
 
 <script src="qrcode.js"></script><script src="kiroku.js?v=3"></script><script src="mondai.js?v=5"></script><script src="mondai2.js?v=5"></script><script src="art.js?v=7"></script><script src="nakama_data.js?v=5"></script><script src="nakama.js?v=8"></script><script src="alog.js?v=1"></script><script src="game.js?v=25"></script>
-</body></html>
+<div id="mdh" class="mdh" hidden role="dialog" aria-modal="true" aria-labelledby="mdhT"><div><h2 id="mdhT">メダルのもらい方</h2><p>メダルはガチャ（1回20まい）に使えます。</p>
+<h3>遊ぶともらえる</h3><table>
+<tr><th>ステージをクリア</th><td>2まい</td></tr>
+<tr><th>そのステージをはじめてクリア</th><td>さらに3まい</td></tr>
+<tr><th>はじめてクリア2（1回もまちがえずにクリア）</th><td>さらに5まい</td></tr>
+<tr><th>チャレンジ（5分チャレンジ・50問トライ）</th><td>正解5問ごとに1まい。自己ベストを更新するとさらに5まい</td></tr>
+<tr><th>ゲリラ問題（1つ上の学年の問題）に正解</th><td>5まい（ヒントを使うと2まい）</td></tr>
+<tr><th>その日はじめて遊ぶ</th><td>3まい</td></tr>
+<tr><th>今日のミッションを達成</th><td>100まい</td></tr></table>
+<h3>学年によるちがい（自分の学年：<span id="mdhG"></span>）</h3><table>
+<tr><th>上の学年</th><td>1.5倍</td></tr>
+<tr><th>自分の学年</th><td>そのまま</td></tr>
+<tr><th>1つ下の学年</th><td>ステージは半分。クリアずみのステージは0まい。チャレンジはそのまま（1日3回まで）</td></tr>
+<tr><th>2つ以上下の学年</th><td>4分の1。クリアずみのステージは0まい。チャレンジは1日1回だけ</td></tr></table>
+<p class="nt">はじめてクリア2になったときは、クリアずみでもメダルがもらえます。</p>
+<h3>なかまボーナス</h3><p>いっしょに戦うなかまで、メダルがふえます。</p><table>
+<tr><th>経験値のなかま</th><td>+10%</td></tr><tr><th>ノーマル</th><td>+20%</td></tr><tr><th>レア</th><td>+40%</td></tr><tr><th>SR</th><td>+60%</td></tr></table>
+<p>なかまのレベルが1上がるごとに、さらに+1.5%（Lv.65まで）。</p>
+<h3>今日のミッション（1日1回）</h3><p>① 自分の学年以上の問題で、正答率80%以上のクリアを3回<br>② 1つ下の学年以上のチャレンジを最後まで1回<br>2つともできたら100まい。途中でやめた回は数えません。</p>
+<p class="nt">学年やなかまでふえたり減ったりして1まいより少なくなったときは、1まいもらえます（0まいの決まりがあるときはのぞきます）。</p><script>window.mdhFill=()=>{const c=classGr();document.getElementById("mdhG").textContent=c?grName(c):"決まっていない"}</script><button class="x" id="mdhX">とじる</button></div></div><script>(()=>{const d=document.getElementById('mdh'),b=document.getElementById('mdhB');b.onclick=()=>{if(window.mdhFill)mdhFill();d.hidden=false};document.getElementById('mdhX').onclick=()=>{d.hidden=true};d.onclick=e=>{if(e.target===d)d.hidden=true};addEventListener('keydown',e=>{if(e.key==='Escape')d.hidden=true})})()</script></body></html>
