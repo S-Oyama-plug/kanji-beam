@@ -1,16 +1,17 @@
 // なかまモンスター：絵の読みこみ、レベルと進化、描きかた（art.js のあとに読む）
 const NK=Object.fromEntries(NAKAMA.map(c=>[c.id,c]));
-const NK_FORM_LV=[1,10,20],RARE={x:'経験値のなかま',n:'ノーマル',r:'レア',s:'SR'};
+// 進化するレベル（ポケモンにならう）。経験値のなかま＝御三家と同じLv.16。レアとSRは遅い（ミニリュウ系のLv.30・Lv.55）
+const NK_FORM_LV={x:[1,16],n:[1],r:[1,30],s:[1,30,55]},RARE={x:'経験値のなかま',n:'ノーマル',r:'レア',s:'SR'};
 const nkKey=(id,f)=>NK[id].n.length>1?`${id}-${f+1}`:id;
 const nkArt=(id,f=0)=>!!NK_POS[nkKey(id,f)];
 const NK_ALL=NAKAMA.filter(c=>nkArt(c.id)),NK_GACHA=NK_ALL.filter(c=>c.r!=='x');
-const nkLv=x=>Math.floor(Math.sqrt((x||0)/20))+1,nkXpFor=l=>20*(l-1)**2;
+const nkLv=x=>Math.floor(Math.sqrt((x||0)/8))+1,nkXpFor=l=>8*(l-1)**2;
 // いまの姿（0から）。レベルが足りて、絵ができている段階まで
-function nkForm(id){const c=NK[id],l=nkLv(PR.cx[id]);let f=0;for(let k=1;k<c.n.length;k++)if(l>=NK_FORM_LV[k]&&nkArt(id,k))f=k;return f}
+function nkForm(id){const c=NK[id],l=nkLv(PR.cx[id]);let f=0;for(let k=1;k<c.n.length;k++)if(l>=NK_FORM_LV[c.r][k]&&nkArt(id,k))f=k;return f}
 const nkName=id=>NK[id].n[nkForm(id)];
 const nkHave=id=>{const c=NK[id];return c&&nkArt(id)&&(c.r==='x'?lvOf(PR.xp)>=c.lv:(PR.nk[id]||0)>0)};
 // 次の進化のレベル（ないときは0）
-const nkNext=id=>{const f=nkForm(id),c=NK[id];return f+1<c.n.length&&nkArt(id,f+1)?NK_FORM_LV[f+1]:0};
+const nkNext=id=>{const f=nkForm(id),c=NK[id];return f+1<c.n.length&&nkArt(id,f+1)?NK_FORM_LV[c.r][f+1]:0};
 const IMG={};
 function nkPic(key){let im=IMG[key];if(!im){im=IMG[key]=new Image();im.onload=()=>{try{const c=document.createElement('canvas'),w=c.width=im.naturalWidth,h=c.height=im.naturalHeight,x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,w,h).data,p=NK_POS[key],y0=Math.round(p[2]*h),y1=Math.min(h,y0+Math.round(h*.1));let s=0,n=0;for(let y=y0;y<y1;y++)for(let i=0;i<w;i++)if(d[(y*w+i)*4+3]>128){s+=i;n++}im.hx=n?s/n/w:.5}catch{im.hx=.5}if(window.nkLoaded)nkLoaded()};im.src='img/'+key+'.webp'}return im}
 // 絵の置き場所。x,y は真ん中、s は大きさの目安（絵の高さは s の3倍）
