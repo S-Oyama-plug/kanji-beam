@@ -33,3 +33,9 @@ function nkDraw(x,y,s,id,eq,o={}){if(!NK[id]||!nkArt(id))id='X01';const b=nkBox(
  return b}
 // 一覧用の小さな絵。絵がまだ読めていなければ絵のファイルをそのまま使う
 function nkIcon(id,eq){const k=nkKey(id,nkForm(id)),im=nkPic(k);if(!im.complete||!im.naturalWidth)return'img/'+k+'.webp';return icon('n'+k+JSON.stringify(eq||{}),150,130,(w,h)=>nkDraw(w/2,h*.55,h*.26,id,eq,{still:1}))}
+// 敵の妖怪の絵（E01〜E05）。絵が読めるまでは、今までのキャンバスの絵を使う
+const EN={lantern:'E01',umi:'E02',tanuki:'E03',yuki:'E04',oni:'E05'};
+const enBox=id=>{const p=NK_POS[id];let h=2.4,w=h*p[3]/p[4];if(w>2.4){w=2.4;h=w*p[4]/p[3]}return[w,h]};
+for(const[k,id]of Object.entries(EN)){if(!NK_POS[id])continue;const old=MON[k];nkPic(id);MON[k]=()=>{const im=nkPic(id);if(!im.complete||!im.naturalWidth)return old();const[w,h]=enBox(id);g.drawImage(im,-w/2,-h/2,w,h)}}
+// 妖怪の口の位置（妖怪の大きさに対する割合）。問題のビームはここから出る
+const yMouth=k=>{const id=EN[k],p=id&&NK_POS[id],im=id&&IMG[id];if(!p||!im||!im.naturalWidth)return[0,.45];const[w,h]=enBox(id);return[(p[0]-.5)*w,(p[1]-.5)*h]};

@@ -244,7 +244,7 @@ function step(dt,SH){G.t+=dt;if(G.ph==='play'&&dt)KR.tick(dt);if(G.mt>0){G.mt-=d
  if(G.ph==='intro'&&G.t>1.7)nextQ();
  if(G.ph==='play'&&G.lim){G.p=clamp((G.t-.55)/G.lim,0,1);if(G.p>=1)return miss(false)}
  if(G.ph==='ans'&&G.auto&&G.t>G.auto)return ansNext();
- const m=ypos(SH),ps=Math.min(62,SH*.13,W*.12),py=SH-ps*1.25,mouth=m.y+m.s*.45;
+ const m=ypos(SH),ps=Math.min(62,SH*.13,W*.12),py=SH-ps*1.25,ym=yMouth(ST[G.world].m),mouth=m.y+m.s*ym[1],mx0=m.x+m.s*ym[0];
  // 妖怪
  let ys=1,yr=0;G.yx=0;
  if(G.ph==='ko'){const t=G.t-.35;if(t>0&&!G.boom){G.boom=1;burst(m.x,m.y,40,m.s/60+.4)}if(t>0&&!calm)yr=Math.sin(t*40)*.12;ys=1+clamp(t*.3,0,.3);if(t>.9&&G.boom===1){G.boom=2;burst(m.x,m.y,160,m.s/45+.6,['#ffd83d','#fff','#ff5a36',ST[G.world].sun]);tone(80,.6,'sawtooth',30,.2)}if(t>.9)m.vis=0}
@@ -254,7 +254,7 @@ function step(dt,SH){G.t+=dt;if(G.ph==='play'&&dt)KR.tick(dt);if(G.mt>0){G.mt-=d
  // 問題はいつも画面の真ん中。妖怪の口からビームで吐き出される
  const c=$('card');c.style.fontSize=Math.min(SH*.075,46,Math.max(20,W*.045))+'px';const ch=c.offsetHeight,cw=c.offsetWidth,tx=W/2,ty=Math.max(60+ch/2,(56+(py-ps*1.9))/2);
  if(G.cur&&(G.ph==='play'||G.ph==='hit')){const k=G.ph==='hit'?1:G.t<.45?0:.3+.7*ease((G.t-.45)/.15);
-  if(G.ph==='play'&&G.t>.25&&G.t<.75&&!calm){const a=G.t<.45?1:1-(G.t-.45)/.3,f=ease((G.t-.25)/.2),ex=m.x+(tx-m.x)*f,ey=mouth+(ty-mouth)*f,mw=m.s*.3,tw=Math.max(mw,Math.min(cw*.4,110)*k);g.save();g.globalAlpha=a;P(YB[G.world],[m.x-mw,mouth],[ex-tw,ey],[ex+tw,ey],[m.x+mw,mouth]);P('#fff',[m.x-mw*.35,mouth],[ex-tw*.3,ey],[ex+tw*.3,ey],[m.x+mw*.35,mouth]);E('#fff',m.x,mouth,mw*1.1,mw*.6);g.restore()}
+  if(G.ph==='play'&&G.t>.25&&G.t<.75&&!calm){const a=G.t<.45?1:1-(G.t-.45)/.3,f=ease((G.t-.25)/.2),ex=mx0+(tx-mx0)*f,ey=mouth+(ty-mouth)*f,mw=m.s*.3,tw=Math.max(mw,Math.min(cw*.4,110)*k);g.save();g.globalAlpha=a;P(YB[G.world],[mx0-mw,mouth],[ex-tw,ey],[ex+tw,ey],[mx0+mw,mouth]);P('#fff',[mx0-mw*.35,mouth],[ex-tw*.3,ey],[ex+tw*.3,ey],[mx0+mw*.35,mouth]);E('#fff',mx0,mouth,mw*1.1,mw*.6);g.restore()}
   c.style.transform=`translate(${tx}px,${ty}px) translate(-50%,-50%) scale(${k})`;
   const bd=$('band');bd.style.top=Math.round(ty+ch/2+12)+'px';bd.style.bottom='auto';bd.style.opacity=G.ph==='hit'&&G.t<.3?0:1;
   c.style.opacity=k<=0?0:G.lim&&G.ph==='play'?(G.p<.5?1:Math.max(0,1-(G.p-.5)/.5)):1;c.querySelector('#ctime i').style.transform=`scaleX(${G.lim?1-G.p:1})`;$('ctime').hidden=!G.lim}
