@@ -19,7 +19,7 @@ if(typeof S.snd==='boolean')S.snd=S.snd?'1':'0';if(!['20','12','7'].includes(S.s
 const PR0={xp:0,medal:0,used:0,clear:{},best:{},pl:0,nk:{},cx:{},use:'',item:{},eq:{},dup:0,day:'',tm:{},plays:0,kills:0,bt:{},t:0};
 const PR=Object.assign(JSON.parse(JSON.stringify(PR0)),store.get('prog',{}));
 const raw=()=>{store.set('set',S);store.set('prog',PR)},save=()=>{PR.t=Date.now();raw()};
-const wallet=()=>PR.medal-PR.used,GACHA=10,PITY=3;
+const wallet=()=>PR.medal-PR.used,GACHA=20,PITY=3;
 const lvOf=xp=>Math.floor(Math.sqrt(xp/50))+1,xpFor=l=>50*(l-1)**2;
 const kinds=()=>KAZARI.slice(0,LAST).filter((z,i)=>PR.item[i]).length;
 if(!PR.use)PR.use='X'+String((PR.pl|0)+1).padStart(2,'0');if(!nkHave(PR.use))PR.use='X01';
@@ -239,7 +239,7 @@ function finish(clear,quit){stopListen();const g=G;G=null;paused=false;$('pause'
  const HUE=['#ff4f6d','#ffb02e','#ffe14a','#2fd06b','#3fb6ff','#a45cff'];
  $('ttl').innerHTML=clear||g.mode==='chal'?[...t].map((c,i)=>`<span style="color:${HUE[i%6]}">${c}</span>`).join(''):t;
  $('sum').innerHTML=`${s}${g.mode!=='prac'?`とくてん ${g.score}　`:''}<i class="md"></i>+${g.gainMd}${g.daily?'（今日はじめてのボーナス3まいをふくむ）':''}　<span style="color:#7ad0ff">経験値 +${PR.xp-g.xp0}</span>`;
- $('got').innerHTML=(lv1>lv0?`<div><b style="font-size:24px">レベルアップ！ Lv.${lv1}</b></div>`:'')+(evo?`<div><img alt="" src="img/${nkKey(u,nkForm(u))}.webp"><b>「${n0}」が「${nkName(u)}」に進化した！</b></div>`:nkLv(PR.cx[u])>nkLv(cx0)?`<div>${nkName(u)} Lv.${nkLv(PR.cx[u])} になった！${nkNext(u)?`（Lv.${nkNext(u)}で進化）`:''}</div>`:'')+newP.map(c=>`<div><img alt="" src="img/${nkKey(c.id,0)}.webp">新しいなかま「${c.n[0]}」！</div>`).join('')+(g.md0<GACHA&&wallet()>=GACHA?'<div>メダルが10まいたまった！ガチャを回せるよ</div>':'');
+ $('got').innerHTML=(lv1>lv0?`<div><b style="font-size:24px">レベルアップ！ Lv.${lv1}</b></div>`:'')+(evo?`<div><img alt="" src="img/${nkKey(u,nkForm(u))}.webp"><b>「${n0}」が「${nkName(u)}」に進化した！</b></div>`:nkLv(PR.cx[u])>nkLv(cx0)?`<div>${nkName(u)} Lv.${nkLv(PR.cx[u])} になった！${nkNext(u)?`（Lv.${nkNext(u)}で進化）`:''}</div>`:'')+newP.map(c=>`<div><img alt="" src="img/${nkKey(c.id,0)}.webp">新しいなかま「${c.n[0]}」！</div>`).join('')+(g.md0<GACHA&&wallet()>=GACHA?`<div>メダルが${GACHA}まいたまった！ガチャを回せるよ</div>`:'');
  afterPlay(g,clear);
  const ng=d=>!d.ok||d.miss||d.hint,seen=new Map();for(const d of g.done)if(!seen.has(d.w)||ng(d))seen.set(d.w,d);const L=[...seen.values()].sort((a,b)=>!!ng(b)-!!ng(a)),Wr=L.filter(ng);
  const B=[];if(g.mode==='stage'&&clear&&g.stage+1<stages(g.gr,g.unit).length)B.push(['次のステージ',()=>start('stage',{gr:g.gr,unit:g.unit,stage:g.stage+1}),1]);
