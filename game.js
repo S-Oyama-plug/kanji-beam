@@ -16,7 +16,7 @@ if(SR)OPT.kb.push(['v','声']);
 const S=Object.assign({gr:'3',unit:0,sp:'12',kb:'r',bd:matchMedia('(pointer:coarse)').matches?'1':'0',snd:'1'},store.get('set',{}));
 if(!S.v2){S.sp='12';S.v2=1} // 速さのはじめの値を「ふつう」にする（前の版で保存した値も一度だけそろえる）
 if(typeof S.snd==='boolean')S.snd=S.snd?'1':'0';if(!['20','12','7'].includes(S.sp))S.sp='12';if(!store.get('set',{}).gr&&/^g[1-6]$/.test(S.lv))S.gr=S.lv[1];if(!/^([1-6]|jh|hd)$/.test(S.gr))S.gr='3';S.unit=+S.unit||0;if(!TANGEN['g'+S.gr]||S.unit>TANGEN['g'+S.gr].length)S.unit=0;if(!SR&&S.kb==='v')S.kb='r';delete S.pl;delete S.lv;
-const PR0={xp:0,medal:0,used:0,clear:{},best:{},pl:0,nk:{},cx:{},use:'',item:{},eq:{},dup:0,day:'',tm:{},plays:0,kills:0,t:0};
+const PR0={xp:0,medal:0,used:0,clear:{},best:{},pl:0,nk:{},cx:{},use:'',item:{},eq:{},dup:0,day:'',tm:{},plays:0,kills:0,bt:{},t:0};
 const PR=Object.assign(JSON.parse(JSON.stringify(PR0)),store.get('prog',{}));
 const raw=()=>{store.set('set',S);store.set('prog',PR)},save=()=>{PR.t=Date.now();raw()};
 const wallet=()=>PR.medal-PR.used,GACHA=10,PITY=3;
@@ -59,14 +59,17 @@ function home(keep){G=null;paused=false;stopListen();show('home');if(!keep)homeW
  const l=lvOf(PR.xp),nx=NK_ALL.find(c=>c.r==='x'&&c.lv>l),a=xpFor(l),b=xpFor(l+1),u=PR.use,cl=nkLv(PR.cx[u]),ca=nkXpFor(cl),cb=nkXpFor(cl+1),ne=nkNext(u);
  $('rank').textContent=`Lv.${l}`;$('xpt').textContent=`経験値 ${PR.xp}　`+(nx?`Lv.${nx.lv}で「${nx.n[0]}」がなかまになる`:'経験値のなかまが全部そろった！');$('xpb').style.width=Math.min(100,(PR.xp-a)/(b-a)*100)+'%';
  $('coin').innerHTML=`<i class="md"></i>${wallet()}`;$('who').textContent=nkName(u);$('ptm').textContent=KR.timeText();
- $('nkc').innerHTML=`${nkName(u)}<small>Lv.${cl}</small><span class="bar x"><i style="width:${Math.min(100,(PR.xp&&PR.cx[u]?(PR.cx[u]-ca)/(cb-ca)*100:0))}%"></i></span><small>${ne?`Lv.${ne}で進化`:'これ以上は進化しない'}</small>`;
+ $('nkc').innerHTML=`${nkName(u)}<small>Lv.${cl}</small><span class="bar x"><i style="width:${Math.min(100,(PR.xp&&PR.cx[u]?(PR.cx[u]-ca)/(cb-ca)*100:0))}%"></i></span><small>${ne?`Lv.${ne}で進化`:'これ以上は進化しない'}</small><small>メダル +${Math.round(nkBonus(u)*100)}%</small>`;
  const ws=Object.values(PR.eq).filter(i=>KAZARI[i]);$('kzc').innerHTML=ws.length?ws.map(i=>`<img alt="${KAZARI[i].n}" title="${KAZARI[i].n}" src="${itemIcon(i)}">`).join(''):'<small>つけていない</small>';
- segs();const bk=PR.best[bkey()];$('bestTxt').textContent=bk?`5分で何問？ ベスト${bk}問`:'5分で何問読めるか';
+ segs();const bk=PR.best[bkey()];$('bestTxt').textContent='5分チャレンジ・50問トライ';
  for(const x of $('modes').children)x.setAttribute('aria-pressed',x.dataset.m===S.mode);
  $('setb').innerHTML=`${grName(S.gr)}　${KAN(S.gr)&&S.unit?`${S.unit}. ${esc(TANGEN['g'+S.gr][S.unit-1])} まで`:'（全部）'}<small>速さ：${label('sp',S.sp)}　おして変える</small>`}
 if(!['stage','chal','prac'].includes(S.mode))S.mode='stage';
 $('modes').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;tone(500,.05);S.mode=b.dataset.m;save();home(true)};
-$('go').onclick=()=>{tone(500,.05);if(S.mode==='stage')pickStage(S.gr,S.unit);else start(S.mode,{})};
+$('go').onclick=()=>{tone(500,.05);if(S.mode==='stage')pickStage(S.gr,S.unit);else if(S.mode==='chal')chalSel();else start(S.mode,{})};
+const fmtT=x=>`${0|x/60}:${(x%60).toFixed(1).padStart(4,'0')}`;
+function chalSel(){const k=bkey(),b=PR.best[k],t=PR.bt[k];$('c5b').textContent=b?`ベスト ${b}問`:'まだ記録なし';$('c50b').textContent=t?`ベスト ${fmtT(t)}`:'まだ記録なし';$('csel').hidden=false}
+$('c5').onclick=()=>{$('csel').hidden=true;start('chal',{})};$('c50').onclick=()=>{$('csel').hidden=true;start('chal',{ta:1})};
 $('setb').onclick=$('optb').onclick=()=>{$('sset').hidden=false};
 document.addEventListener('click',e=>{const x=e.target.closest('[data-x]'),sh=e.target.classList&&e.target.classList.contains('sh')?e.target:x&&x.closest('.sh');if(sh&&(x||e.target===sh)){sh.hidden=true;if(!$('home').hidden)home(true)}});
 $('nkc').onclick=()=>gacha('n');$('kzc').onclick=()=>gacha('k');
@@ -83,7 +86,7 @@ function pickStage(gr,unit){const L=stages(gr,unit);if(!L.length)return home();s
 function nkEvo(c,have){if(c.n.length<2)return'';const f=have?nkForm(c.id):-1;return`<span class="evo">${c.n.map((n,k)=>nkArt(c.id,k)?`<span class="${k<=f?'on':''}${have?'':' lk'}"><img alt="${have?n:''}" title="${have?n:''}" src="img/${nkKey(c.id,k)}.webp"><i>${k?`Lv.${NK_FORM_LV[c.r][k]}`:'はじめ'}</i></span>`:'').join('<em>▶</em>')}</span>${have?`<small class="evn">${c.n.join(' → ')}</small>`:''}`}
 function nkBtn(c){const id=c.id;if(!nkHave(id))return`<button class="lk" disabled><img alt="" src="img/${nkKey(id,0)}.webp">？？？<small>${c.r==='x'?`Lv.${c.lv}でなかまになる`:`ガチャで出る（${RARE[c.r]}）`}</small>${nkEvo(c,false)}</button>`;
  const x=PR.cx[id]||0,l=nkLv(x),a=nkXpFor(l),b=nkXpFor(l+1),nx=nkNext(id);
- return`<button data-id="${id}" aria-pressed="${id===PR.use}"><img alt="" src="${nkIcon(id,id===PR.use?PR.eq:null)}">${nkName(id)}<small>Lv.${l}${nx?`　Lv.${nx}で進化`:''}</small><span class="bar x"><i style="width:${Math.min(100,(x-a)/(b-a)*100)}%"></i></span>${nkEvo(c,true)}</button>`}
+ return`<button data-id="${id}" aria-pressed="${id===PR.use}"><img alt="" src="${nkIcon(id,id===PR.use?PR.eq:null)}">${nkName(id)}<small>Lv.${l}${nx?`　Lv.${nx}で進化`:''}<br>メダル +${Math.round(nkBonus(id)*100)}%</small><span class="bar x"><i style="width:${Math.min(100,(x-a)/(b-a)*100)}%"></i></span>${nkEvo(c,true)}</button>`}
 function nakama(){return gacha('n')}
 function nakamaOld(){show('pick');const l=lvOf(PR.xp),u=PR.use;$('pickT').textContent=`なかま ${NK_ALL.filter(c=>nkHave(c.id)).length}/${NK_ALL.length}`;
  $('pickN').textContent=`いっしょに戦うなかま：${nkName(u)}（Lv.${nkLv(PR.cx[u])}）。戦ったなかまにも経験値がたまって、レベルが上がると進化するよ。`;$('list1').className='z';
@@ -189,23 +192,27 @@ function start(mode,o){const gr=o.gr||S.gr,unit=o.unit??S.unit;let q;
  if(mode==='stage')q=shuffle(stages(gr,unit)[o.stage]||[]);else if(o.list)q=shuffle(o.list);else q=shuffle(pool(gr,unit));
  if(!q.length)return home();if(mode==='prac'&&!o.list)q=q.slice(0,10);
  lastStart=[mode,o];stopListen();
- G={mode,gr,unit,stage:o.stage,custom:!!o.list,q,qi:-1,n:0,life:3,score:0,combo:0,max:0,done:[],ph:'',t:0,p:0,hint:0,lim:mode==='prac'?0:+S.sp,time:300,world:mode==='stage'?o.stage%5:mode==='chal'?0:0|rnd(5),xp0:PR.xp,md0:wallet(),gainMd:0,mt:0,pt:0,yx:0,yh:0,hpMax:mode==='chal'?10:q.length,hp:0,kills:0};
+ G={mode,gr,unit,stage:o.stage,custom:!!o.list,q,qi:-1,n:0,life:3,score:0,combo:0,max:0,done:[],ph:'',t:0,p:0,hint:0,lim:mode==='prac'?0:+S.sp,time:300,world:mode==='stage'?o.stage%5:mode==='chal'?0:0|rnd(5),xp0:PR.xp,md0:wallet(),gainMd:0,mt:0,pt:0,yx:0,yh:0,hpMax:mode==='chal'?10:q.length,hp:0,kills:0,ta:mode==='chal'&&!!o.ta,gmd:0,gok:0};if(G.ta)G.time=0;
  if(PR.day!==today()){PR.day=today();PR.medal+=3;G.gainMd+=3;G.daily=1;save()}
  paused=false;parts=[];beam=null;show('game');$('pause').hidden=$('ans').hidden=true;$('board').hidden=S.bd!=='1';$('band').textContent='';micUI();intro()}
 function intro(){G.ph='intro';G.t=0;G.hp=G.hpMax;G.cur=null;$('card').hidden=true;buf='';drawBuf();SE.stage();
  const s=ST[G.world];pop(G.mode==='stage'?`ステージ${G.stage+1}`:G.mode==='chal'?`${G.kills?'つぎの妖怪':'スタート'}`:'練習',G.mode==='prac'?'#8fe39b':'#ffe14a',`${s.n}　${s.y}があらわれた！`);hud()}
-function nextQ(){stopListen();if(G.hp<=0)return ko();
- G.qi++;if(G.qi>=G.q.length){G.q=shuffle(G.q);G.qi=0}G.cur={...G.q[G.qi]};
+// ゲリラ：ときどき1つ上の学年の問題が出る。正解するとメダルがたくさんもらえる（ステージと5分チャレンジだけ）
+const UPGR={'1':'2','2':'3','3':'4','4':'5','5':'6','6':'jh','jh':'hd'},GUERRILLA=.1,GMD=5;
+function nextQ(){stopListen();if(G.ta&&G.done.filter(d=>d.ok&&!d.gb).length>=50)return finish(true);if(G.hp<=0)return ko();
+ const up=UPGR[G.gr],gl=up&&(G.mode==='stage'||G.mode==='chal'&&!G.ta)&&G.n>0&&!(G.cur&&G.cur.gb)&&rnd(1)<GUERRILLA?items(up):null;
+ if(gl&&gl.length){G.cur={...gl[0|rnd(gl.length)],gb:1}}else{G.qi++;if(G.qi>=G.q.length){G.q=shuffle(G.q);G.qi=0}G.cur={...G.q[G.qi]}}
+ $('card').classList.toggle('gb',!!G.cur.gb);if(G.cur.gb){pop('ゲリラ！','#ffd83d',`${grName(UPGR[G.gr])}の漢字。読めたらメダル+${GMD}`);tone(988,.12,'square',988,.06);tone(1319,.2,'square',1319,.06,.12)}
  buf='';G.hint=0;G.p=0;G.t=0;G.ph='play';G.miss=0;G.ax=W*(.3+rnd(.4));G.ad=rnd(1)<.5?-1:1;$('cw').innerHTML=cardHTML(G.cur);$('card').hidden=false;$('card').style.opacity=1;say('');drawBuf();tone(240,.35,'sawtooth',900,.06);hud()}
 function hint(){if(!playing())return;G.hint=Math.min(G.hint+1,G.cur.y[0].length);buf='';drawBuf()}
 function fire(){if(!playing()||!buf)return;const q=G.cur,a=[read(buf),read(buf,true)],hitY=q.y.find(y=>a.includes(y));
  if(!hitY){G.miss=1;G.combo=0;buf='';beam={t:0,miss:1,s:rnd(1)<.5?-1:1};SE.ng();say('おしい、ちがう読み！',1.2);hud();return}
  G.combo++;G.max=Math.max(G.max,G.combo);const left=G.lim?1-G.p:0,pt=Math.round((100+100*left+Math.min(G.combo,10)*10)*(G.hint?.5:1));G.score+=pt;
- const xp=G.hint||G.miss?5:10;PR.xp+=xp;G.n++;G.done.push({w:q.w,y:q.y,s:q.s,ok:true,miss:G.miss,hint:G.hint});save();
- beam={t:0};G.ph='hit';G.t=0;G.boom=0;SE.ok();say('');pop(`+${pt}`,G.combo>2?'#ffb02e':'#fff',G.combo>1?`${G.combo}れんぞく！`:'');
+ const xp=G.hint||G.miss?5:10;PR.xp+=xp;G.n++;G.done.push({w:q.w,y:q.y,s:q.s,ok:true,miss:G.miss,hint:G.hint,gb:q.gb});save();
+ beam={t:0};G.ph='hit';G.t=0;G.boom=0;SE.ok();say('');if(q.gb){const m=G.hint?2:GMD;G.gmd+=m;G.gok++;pop(`メダル+${m}`,'#ffd83d','ゲリラ成功！')}else pop(`+${pt}`,G.combo>2?'#ffb02e':'#fff',G.combo>1?`${G.combo}れんぞく！`:'');
  $('band').innerHTML=`<b>${esc(q.w)}</b>${esc(hitY)}　${esc(imi(q.w))}`;hud()}
-function miss(pass){const q=G.cur;G.combo=0;G.n++;G.done.push({w:q.w,y:q.y,s:q.s,ok:false,pass});save();if(G.mode==='stage')G.life--;
- if(G.mode!=='chal')G.q.splice(G.qi+1+(0|rnd(Math.max(1,G.q.length-G.qi))),0,{g:q.g,u:q.u,s:q.s,w:q.w,y:q.y}); // あとでもう一度出す
+function miss(pass){const q=G.cur;G.combo=0;G.n++;G.done.push({w:q.w,y:q.y,s:q.s,ok:false,pass,gb:q.gb});save();if(G.mode==='stage'&&!q.gb)G.life--;
+ if(G.mode!=='chal'&&!q.gb)G.q.splice(G.qi+1+(0|rnd(Math.max(1,G.q.length-G.qi))),0,{g:q.g,u:q.u,s:q.s,w:q.w,y:q.y}); // あとでもう一度出す
  G.ph='ans';G.t=0;G.hurt=1;buf='';stopListen();$('card').hidden=true;$('band').textContent='';SE.dmg();hud();
  $('ans').innerHTML=`<div><h3 class="t">${pass?'答えはこれ！':'消えちゃった…'}${G.mode==='stage'?`　のこり${'♥'.repeat(Math.max(0,G.life))||'0'}`:''}</h3><div class="sn">${cardHTML(q)}</div><div class="big">${esc(q.w)}</div><div class="rd">${esc(q.y.join('・'))}</div>${imi(q.w)?`<div class="im">${esc(imi(q.w))}</div>`:''}<button class="go" id="ansgo">${G.mode==='stage'&&G.life<=0?'結果を見る':'つぎへ'}</button></div>`;
  $('ans').hidden=false;$('ansgo').focus();G.auto=G.mode==='chal'?2.6:0}
@@ -213,18 +220,21 @@ function ansNext(){if(!G||G.ph!=='ans')return;$('ans').hidden=true;G.hurt=0;if(G
 $('ans').onclick=e=>{if(e.target.closest('#ansgo')||e.target===$('ans'))ansNext()};
 function ko(){G.ph='ko';G.t=0;G.boom=0;G.cur=null;G.kills++;$('card').hidden=true;SE.ko();pop(`${ST[G.world].y}をたおした！`,'#ffe14a');hud()}
 function hud(){if(!G)return;$('yname').textContent=ST[G.world].y;$('yhpb').style.width=(100*Math.max(0,G.hp)/G.hpMax)+'%';$('yhpn').textContent=`HP ${Math.max(0,G.hp)}/${G.hpMax}`;
- $('tag').textContent=G.mode==='stage'?`ステージ${G.stage+1}　${label('sp',S.sp)}`:G.mode==='chal'?`正解 ${G.done.filter(d=>d.ok).length}問`:'練習（時間制限なし）';
+ $('tag').textContent=G.mode==='stage'?`ステージ${G.stage+1}　${label('sp',S.sp)}`:G.mode==='chal'?(G.ta?`50問トライ　正解 ${G.done.filter(d=>d.ok).length}/50`:`正解 ${G.done.filter(d=>d.ok).length}問`):'練習（時間制限なし）';
  $('sc').innerHTML=G.mode==='prac'?'':`とくてん <b>${G.score}</b>`;$('sc').hidden=G.mode==='prac';
  const L=$('life');L.className=G.mode==='chal'?'c':'';L.textContent=G.mode==='stage'?'♥'.repeat(Math.max(0,G.life))+'♡'.repeat(3-Math.max(0,G.life)):G.mode==='chal'?`${0|G.time/60}:${String(0|G.time%60).padStart(2,'0')}`:'';$('pass').textContent=G.mode==='prac'?'答えを見る':'パス'}
 function finish(clear,quit){stopListen();const g=G;G=null;paused=false;$('pause').hidden=true;$('card').hidden=true;
- const ok=g.done.filter(d=>d.ok).length,perfect=g.done.every(d=>d.ok&&!d.miss),lv0=lvOf(g.xp0);let t,s='',md=0;
+ const ok=g.done.filter(d=>d.ok&&!d.gb).length,perfect=g.done.filter(d=>!d.gb).every(d=>d.ok&&!d.miss),lv0=lvOf(g.xp0);let t,s='',md=0;
  if(g.mode==='stage'){const k=g.gr+'-'+g.unit+'-'+g.stage,o=PR.clear[k]||0;
   if(clear){const st=perfect?2:1;PR.clear[k]=Math.max(o,st);md+=2;PR.xp+=st===2?50:30;if(o<1)md+=3;if(st===2&&o<2)md+=5;t=st===2?'クリア2 達成！':'ステージクリア！';s=`ステージ${g.stage+1} <b>クリア${PR.clear[k]}</b>　`+(PR.clear[k]<2?'1回もまちがえずにたおすとクリア2　':'')}
   else{t=quit?'ここまで！':'また挑戦しよう！';s=`${ok}問 正解　`}}
+ else if(g.mode==='chal'&&g.ta){const end=ok>=50,k=g.gr+'-'+g.unit,b=PR.bt[k]||0,tm=fmtT(g.time);md+=Math.floor(ok/5);t=end?`50問 ${tm}！`:'ここまで！';
+  if(end&&(!b||g.time<b)){PR.bt[k]=g.time;md+=5;t='自己ベスト更新！';s=`50問 <b>${tm}</b>${b?`（前は${fmtT(b)}）`:''}　`}else s=(end?'':`${ok}問で やめたので、ベストには残りません　`)+(b?`ベスト ${fmtT(b)}　`:'')}
  else if(g.mode==='chal'){const end=g.time<=0,k=g.gr+'-'+g.unit,b=PR.best[k]||0;t=`${ok}問 正解！`;md+=Math.floor(ok/5);
   if(end&&ok>b){PR.best[k]=ok;md+=5;t='自己ベスト更新！';s=`<b>${ok}問</b> 正解${b?`（前は${b}問）`:''}　`}else s=(end?'':'途中でやめたので、ベストには残りません　')+(b?`ベスト ${b}問　`:'');s+=`たおした妖怪 ${g.kills}体　`}
  else t=clear?'練習おわり！':'ここまで！';
- PR.medal+=md;g.gainMd+=md;const u=PR.use,cx0=PR.cx[u]||0,f0=nkForm(u),n0=nkName(u);PR.cx[u]=cx0+Math.max(0,PR.xp-g.xp0);const evo=nkForm(u)>f0;if(evo)nkPic(nkKey(u,nkForm(u)));save();const lv1=lvOf(PR.xp),newP=NK_ALL.filter(c=>c.r==='x'&&c.lv>lv0&&c.lv<=lv1);
+ const u=PR.use;md+=g.gmd;const nb=Math.round(md*nkBonus(u));md+=nb;if(g.gok)s+=`ゲリラ成功 ${g.gok}問（メダル+${g.gmd}）　`;if(nb)s+=`なかまボーナス +${nb}まい　`;
+ PR.medal+=md;g.gainMd+=md;const cx0=PR.cx[u]||0,f0=nkForm(u),n0=nkName(u);PR.cx[u]=cx0+Math.max(0,PR.xp-g.xp0);const evo=nkForm(u)>f0;if(evo)nkPic(nkKey(u,nkForm(u)));save();const lv1=lvOf(PR.xp),newP=NK_ALL.filter(c=>c.r==='x'&&c.lv>lv0&&c.lv<=lv1);
  show('end');if(clear||g.mode==='chal')SE.clear();if(newP.length||evo)setTimeout(SE.lv,900);
  const HUE=['#ff4f6d','#ffb02e','#ffe14a','#2fd06b','#3fb6ff','#a45cff'];
  $('ttl').innerHTML=clear||g.mode==='chal'?[...t].map((c,i)=>`<span style="color:${HUE[i%6]}">${c}</span>`).join(''):t;
@@ -260,7 +270,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-prev)/
  else step(dt,SH);
  drawParts(dt);if(inGame&&G&&G.hurt&&G.t<.3){g.fillStyle='rgba(255,30,60,'+(.45*(1-G.t/.3))+')';g.fillRect(0,0,W,H)}g.restore()}
 function step(dt,SH){G.t+=dt;if(G.ph==='play'&&dt)KR.tick(dt);if(G.mt>0){G.mt-=dt;if(G.mt<=0)say('')}if(G.pt>0){G.pt-=dt;if(G.pt<=0)$('pop').innerHTML=''}if(G.yh>0)G.yh-=dt;
- if(G.mode==='chal'){const before=0|G.time;G.time=Math.max(0,G.time-dt);if((0|G.time)!==before)hud();if(G.time<=0)return finish(true)}
+ if(G.mode==='chal'){const before=0|G.time;if(G.ta)G.time+=dt;else G.time=Math.max(0,G.time-dt);if((0|G.time)!==before)hud();if(!G.ta&&G.time<=0)return finish(true)}
  if(G.ph==='intro'&&G.t>1.7)nextQ();
  if(G.ph==='play'&&G.lim){G.p=clamp((G.t-.55)/G.lim,0,1);if(G.p>=1)return miss(false)}
  if(G.ph==='ans'&&G.auto&&G.t>G.auto)return ansNext();

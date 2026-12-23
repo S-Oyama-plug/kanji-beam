@@ -19,6 +19,7 @@ h1{margin:0;white-space:nowrap;font-size:clamp(30px,5.4vw,62px);line-height:1.02
 .sh{position:fixed;inset:0;overflow:auto;background:#17131fd9;z-index:5;padding:14px;display:grid;place-items:center}.sh>div{width:min(100%,860px);background:#2a2438;border:4px solid #fff;border-radius:18px;padding:16px 20px}
 .hd{display:flex;gap:12px;align-items:center}.hd h2{margin:0;flex:1;font-size:clamp(24px,4vw,40px)}
 #set{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;font-size:15px;margin-top:12px}#set fieldset:first-child,#set .u{grid-column:1/-1}
+#cg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}#cg button{font:400 clamp(20px,3vw,28px)/1.3 var(--T);min-height:120px}#cg small{display:block;font:700 13px/1.4 "Hiragino Sans","BIZ UDPGothic",sans-serif}#card.gb{background:linear-gradient(135deg,#fff6c2,#ffd83d);border-color:#c98a00;box-shadow:0 0 0 4px #fff,0 0 24px #ffd83d}
 #gtab{display:flex;gap:8px;margin:18px 0 8px}#gtab button{font:400 clamp(18px,2.6vw,24px)/1.3 var(--T);flex:1;max-width:280px}#gtab button[aria-pressed=true]{background:var(--y);color:var(--ink);border-color:var(--red)}
 @media(max-width:560px){#home{grid-template-columns:96px minmax(0,1fr) 96px;padding:10px 8px;gap:6px}#top>*{padding:4px 8px}#top button{font-size:13px}#rank{font-size:16px}#coin{font-size:18px}.col>button{font-size:13px;min-height:50px;padding:4px 3px}#set{grid-template-columns:1fr}}
 :root{color-scheme:light;--ink:#17131f;--y:#ffe14a;--red:#ff3b30;--dk:#17131fd9;--T:"Dela Gothic One","Hiragino Sans","BIZ UDPGothic",sans-serif;--K:"Klee One","UD Digi Kyokasho N-R","UD デジタル 教科書体 NK-R","Hiragino Sans",serif}
@@ -55,6 +56,7 @@ a{color:inherit}
 <div class="col"><button data-g="g" style="background:#e0457f">ガチャ</button><button data-g="k" style="background:#ff7a1a">コスチューム</button><button data-g="n" style="background:#3569e0">なかま</button></div>
 <div id="bot"><div id="modes"><button data-m="stage" style="--c:#ff7a1a">ステージ<small>妖怪のHPを0にしてクリア</small></button><button data-m="chal" style="--c:#d8264e">チャレンジ<small id="bestTxt">5分で何問読めるか</small></button><button data-m="prac" style="--c:#2a9d4e">練習<small>時間制限なし。じっくり読める</small></button></div>
 <div id="gob"><button id="setb"></button><button id="go" class="go">スタート！</button></div></div>
+<div id="csel" class="sh" hidden><div style="max-width:620px"><div class="hd"><h2 class="t">チャレンジ</h2><button data-x>とじる</button></div><div id="cg"><button class="go" id="c5">5分チャレンジ<small>5分で何問読めるか</small><small id="c5b"></small></button><button class="go" id="c50">50問トライ<small>50問を どれだけ速く読めるか</small><small id="c50b"></small></button></div></div></div>
 <div id="sset" class="sh" hidden><div><div class="hd"><h2 class="t">問題と設定</h2><button data-x>とじる</button></div><div id="set"><fieldset><legend>学年</legend><div class="seg" id="s-gr"></div></fieldset>
 <div class="u" id="unitbox"><label for="unit">最近勉強した単元（えらばなくてもOK）</label><select id="unit"></select><span id="pn"></span></div>
 <fieldset><legend>速さ</legend><div class="seg" id="s-sp"></div></fieldset>
@@ -140,5 +142,5 @@ a{color:inherit}
 <main id="end" class="v" hidden><div class="in"><h2 id="ttl" class="t"></h2><div id="sum"></div><div id="got"></div>
 <div id="eb"></div><ul id="list"></ul></div></main>
 
-<script src="qrcode.js"></script><script src="kiroku.js?v=1"></script><script src="mondai.js?v=5"></script><script src="mondai2.js?v=5"></script><script src="art.js?v=7"></script><script src="nakama_data.js?v=5"></script><script src="nakama.js?v=6"></script><script src="game.js?v=15"></script>
+<script src="qrcode.js"></script><script src="kiroku.js?v=1"></script><script src="mondai.js?v=5"></script><script src="mondai2.js?v=5"></script><script src="art.js?v=7"></script><script src="nakama_data.js?v=5"></script><script src="nakama.js?v=7"></script><script src="game.js?v=16"></script>
 </body></html>
