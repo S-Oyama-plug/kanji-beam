@@ -61,7 +61,7 @@ function home(keep){G=null;paused=false;stopListen();show('home');if(!keep)homeW
  $('coin').innerHTML=`<i class="md"></i>${wallet()}`;$('who').textContent=nkName(u);$('ptm').textContent=KR.timeText();
  $('nkc').innerHTML=`${nkName(u)}<small>Lv.${cl}${cl>=NK_MAX?'（最大）':''}</small><span class="bar x"><i style="width:${Math.min(100,(PR.xp&&PR.cx[u]?(PR.cx[u]-ca)/(cb-ca)*100:0))}%"></i></span><small>${ne?`Lv.${ne}で進化`:'これ以上は進化しない'}</small><small>メダル +${Math.round(nkBonus(u)*100)}%</small>`;
  const ws=Object.values(PR.eq).filter(i=>KAZARI[i]);$('kzc').innerHTML=ws.length?ws.map(i=>`<img alt="${KAZARI[i].n}" title="${KAZARI[i].n}" src="${itemIcon(i)}">`).join(''):'<small>つけていない</small>';
- {const m=dmToday(),cg=classGr();$('dmc').innerHTML=m.got?`<b>達成！</b><small>メダル${DM_MD}まいをもらった。また明日</small>`:`<small>${cg?grName(cg)+'以上を':''}正答率80%以上でクリア <b>${m.c}/${DM_N}</b></small><small>チャレンジを最後まで <b>${m.ch}/1</b></small><small>2つできたらメダル${DM_MD}まい</small>`}
+ {const m=dmToday(),cg=classGr();$('dmc').innerHTML=m.got?`<b>達成！</b><small>メダル${DM_MD}まいをもらった。また明日</small>`:`<small>${cg?grName(cg)+'以上を':''}正答率80%以上でクリア <b>${m.c}/${DM_N}</b></small><small>${cg&&GORD.indexOf(cg)>0?grName(GORD[GORD.indexOf(cg)-1])+'以上の':''}チャレンジを最後まで <b>${m.ch}/1</b></small><small>2つできたらメダル${DM_MD}まい</small>`}
  segs();const bk=PR.best[bkey()];$('bestTxt').textContent='5分チャレンジ・50問トライ';
  for(const x of $('modes').children)x.setAttribute('aria-pressed',x.dataset.m===S.mode);
  $('setb').innerHTML=`${grName(S.gr)}　${KAN(S.gr)&&S.unit?`${S.unit}. ${esc(TANGEN['g'+S.gr][S.unit-1])} まで`:'（全部）'}<small>速さ：${label('sp',S.sp)}　おして変える${gRate(S.gr)!==1?`　メダル×${gRate(S.gr)}`:''}</small>`}
@@ -310,13 +310,13 @@ function fullData(){for(const gr of['1','2','3','4','5','6','jh','hd'])for(let u
  KAZARI.forEach((_,i)=>{PR.item[i]=PR.item[i]||1});PR.medal=PR.used+Math.max(wallet(),9999);save();home(true)}
 /* 児童の学年：先生用画面で決めた学年（学級コードで入った端末に届く）。届いていなければ config.js の KB_CLASS_GR。
  その学年より下の問題ではメダルが少なく、上の問題では多くなる */
-/* ---- 今日のミッション（デイリーボーナス）：自分の学年以上で、正答率80%以上のクリアを3回、チャレンジを最後まで1回。両方できたらメダル100まい。途中でやめた回は数えない ---- */
+/* ---- 今日のミッション（デイリーボーナス）：自分の学年以上で、正答率80%以上のクリアを3回、1つ下の学年以上のチャレンジを最後まで1回。両方できたらメダル100まい。途中でやめた回は数えない ---- */
 const DM_MD=100,DM_N=3,DM_ACC=.8;
 function dmToday(){if(!PR.dm||PR.dm.d!==today())PR.dm={d:today(),c:0,ch:0,got:0};return PR.dm}
 function dmCheck(g,clear,quit,ok){const m=dmToday(),r={t:'',bonus:false};if(quit||m.got)return r;const cg=classGr(),up=!cg||GORD.indexOf(String(g.gr))>=GORD.indexOf(cg);
  const L=g.done.filter(d=>!d.gb),acc=L.length?L.filter(d=>d.ok&&!d.miss).length/L.length:0;
  if(g.mode==='stage'&&clear&&m.c<DM_N){if(!up)r.t=`今日のミッション：${grName(cg)}より下の学年なので数えません`;else if(acc<DM_ACC)r.t=`今日のミッション：正答率${Math.round(acc*100)}%なので数えません（80%から）`;else{m.c++;r.t=`今日のミッション：クリア ${m.c}/${DM_N}`}}
- if(g.mode==='chal'&&(g.ta?ok>=50:g.time<=0)&&!m.ch){m.ch=1;r.t='今日のミッション：チャレンジ達成'}
+ if(g.mode==='chal'&&(g.ta?ok>=50:g.time<=0)&&!m.ch){if(cg&&GORD.indexOf(String(g.gr))<GORD.indexOf(cg)-1)r.t=`今日のミッション：チャレンジは${grName(GORD[GORD.indexOf(cg)-1])}より下の学年なので数えません`;else{m.ch=1;r.t='今日のミッション：チャレンジ達成'}}
  if(m.c>=DM_N&&m.ch){m.got=1;r.bonus=true;r.t=`今日のミッション達成！ メダル+${DM_MD}`}return r}
 const GORD=['1','2','3','4','5','6','jh','hd'],classGr=()=>S.cg||String(window.KB_CLASS_GR||''),
  gRate=pg=>{const c=classGr();if(!c||GORD.indexOf(c)<0)return 1;const d=GORD.indexOf(String(pg))-GORD.indexOf(c);return d>0?1.5:d===0?1:d===-1?.5:.25};
