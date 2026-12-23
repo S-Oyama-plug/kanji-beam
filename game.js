@@ -302,7 +302,11 @@ function step(dt,SH){G.t+=dt;if(G.ph==='play'&&dt)KR.tick(dt);if(G.mt>0){G.mt-=d
 /* ---- 記録・プレイ時間・パスキー（kiroku.js。漢字パンチと同じしくみ） ---- */
 // 先生が「設定」シートで決めた学年・単元。変わったときだけ合わせる（そのあと児童が変えてもよい）
 function applyConf(c){if(!c)return;const k=c.gr+'-'+c.unit;if(S.conf===k)return;S.conf=k;if(/^([1-6]|jh|hd)$/.test(c.gr)){S.gr=c.gr;S.unit=KAN(c.gr)&&c.unit<=TANGEN['g'+c.gr].length?c.unit:0}save();if(!$('home').hidden)home(true)}
-KR.init({pre:'kbr-',api:(window.KB_ENDPOINT||'').trim(),page:/^https?:/.test(location.protocol)?location.href.split(/[?#]/)[0]:'',data:['kb-prog','kb-set'],used:()=>PR.plays>0||PR.xp>0,conf:applyConf});
+/** 先生用：全ステージのクリア2、全部のなかま（いちばん上のレベル）とコスチューム */
+function fullData(){for(const gr of['1','2','3','4','5','6','jh','hd'])for(let u=0;u<=(KAN(gr)?TANGEN['g'+gr].length:0);u++)stages(gr,u).forEach((_,i)=>{PR.clear[gr+'-'+u+'-'+i]=2});
+ PR.xp=Math.max(PR.xp,xpFor(Math.max(NK_MAX,...NK_ALL.map(c=>c.lv||1))));for(const c of NK_ALL){PR.cx[c.id]=Math.max(PR.cx[c.id]||0,nkXpFor(NK_MAX));if(c.r!=='x')PR.nk[c.id]=PR.nk[c.id]||1}
+ KAZARI.forEach((_,i)=>{PR.item[i]=PR.item[i]||1});PR.medal=PR.used+Math.max(wallet(),9999);save();home(true)}
+KR.init({full:fullData,pre:'kbr-',api:(window.KB_ENDPOINT||'').trim(),page:/^https?:/.test(location.protocol)?location.href.split(/[?#]/)[0]:'',data:['kb-prog','kb-set'],used:()=>PR.plays>0||PR.xp>0,conf:applyConf});
 /* 遊び終わったら、言葉ごとの正解・まちがいを数えて、記録に足す */
 function afterPlay(g,clear){PR.plays++;PR.kills+=g.kills||0;const k={};for(const d of g.done){const ok=d.ok&&!d.miss?0:1;for(const m of[PR.tm,k])(m[d.w]=m[d.w]||[0,0])[ok]++}save();
  KR.add({stage:'s',chal:'c',prac:'p'}[g.mode],grName(g.gr)+(g.unit?` ${g.unit}. ${TANGEN['g'+g.gr][g.unit-1]} まで`:''),g.mode==='stage'?clear?g.done.every(d=>d.ok&&!d.miss)?2:1:3:0,k)}

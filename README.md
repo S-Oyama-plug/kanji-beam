@@ -71,3 +71,5 @@ Code.gs を書きかえたときは、保存して `setup` を実行してから
 ## 使っているもの
 
 QRコードの表示は qrcode-generator（MIT License、Copyright (c) 2009 Kazuhiko Arase）です。書体は Dela Gothic One と Klee One（Google Fonts）です。
+
+先生用の画面で先生用コードを入れて「読みこむ」をおすと、いちばん下の「この端末を全部そろったデータにする」が使えます。見本や動作確認用です。元には戻せないので、残したいデータがある端末では使わないでください。別の端末へは「違う端末で開く」のパスキーでうつせます。
