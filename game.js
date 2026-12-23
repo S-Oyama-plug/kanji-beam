@@ -57,7 +57,7 @@ $('unit').onchange=e=>{S.unit=+e.target.value;save();home(true)};
 const bkey=()=>S.gr+'-'+S.unit;
 function home(keep){G=null;paused=false;stopListen();show('home');if(!keep)homeW++;KR.mark();
  const l=lvOf(PR.xp),nx=NK_ALL.find(c=>c.r==='x'&&c.lv>l),a=xpFor(l),b=xpFor(l+1),u=PR.use,cl=nkLv(PR.cx[u]),ca=nkXpFor(cl),cb=nkXpFor(cl+1),ne=nkNext(u);
- $('rank').textContent=`Lv.${l}`;$('xpt').textContent=`経験値 ${PR.xp}　`+(nx?`Lv.${nx.lv}で「${nx.n[0]}」がなかまになる`:'経験値のなかまが全部そろった！');$('xpb').style.width=Math.min(100,(PR.xp-a)/(b-a)*100)+'%';
+ $('rank').textContent=`Lv.${l}`;{const c=classGr();$('grd').hidden=!c;$('grd').textContent=c?(GORD.indexOf(c)<6?grName(c)+'生':grName(c)):''}$('xpt').textContent=`経験値 ${PR.xp}　`+(nx?`Lv.${nx.lv}で「${nx.n[0]}」がなかまになる`:'経験値のなかまが全部そろった！');$('xpb').style.width=Math.min(100,(PR.xp-a)/(b-a)*100)+'%';
  $('coin').innerHTML=`<i class="md"></i>${wallet()}`;$('who').textContent=nkName(u);$('ptm').textContent=KR.timeText();
  $('nkc').innerHTML=`${nkName(u)}<small>Lv.${cl}${cl>=NK_MAX?'（最大）':''}</small><span class="bar x"><i style="width:${Math.min(100,(PR.xp&&PR.cx[u]?(PR.cx[u]-ca)/(cb-ca)*100:0))}%"></i></span><small>${ne?`Lv.${ne}で進化`:'これ以上は進化しない'}</small><small>メダル +${Math.round(nkBonus(u)*100)}%</small>`;
  const ws=Object.values(PR.eq).filter(i=>KAZARI[i]);$('kzc').innerHTML=ws.length?ws.map(i=>`<img alt="${KAZARI[i].n}" title="${KAZARI[i].n}" src="${itemIcon(i)}">`).join(''):'<small>つけていない</small>';
