@@ -63,3 +63,9 @@ function fx(s,dt,ox,oy,w,h){dt=Math.min(dt,.05);const X=u=>ox+u*w,Y=v=>oy+v*h,R=
  else if(s===4){for(const[u,v]of[[.163,.595],[.836,.595]]){g.save();g.globalCompositeOperation='lighter';g.globalAlpha=.22+.1*Math.sin(T*9+u*9)+.08*R();const r=w*.07,gr=g.createRadialGradient(X(u),Y(v),0,X(u),Y(v),r);gr.addColorStop(0,'#ffb347');gr.addColorStop(1,'rgba(255,120,0,0)');g.fillStyle=gr;g.fillRect(X(u)-r,Y(v)-r,r*2,r*2);g.restore()}
   add(30,()=>({u:R()<.5?.163:.836,x:0,y:0,t:R()*2,vx:(R()-.5)*20}));
   for(const p of L){p.t+=dt;if(p.t>2){p.t=0;p.u=R()<.5?.163:.836;p.vx=(R()-.5)*20}const x=X(p.u)+p.vx*p.t*sc+Math.sin(p.t*5+p.vx)*6*sc,y=Y(.57)-p.t*60*sc;g.save();g.globalAlpha=Math.max(0,1-p.t/2);E(p.t<.8?'#ffe08a':'#ff7a2e',x,y,2.2*sc,2.2*sc);g.restore()}}}
+// コスチュームの絵（K01〜K13）。頭のもの（hat）は下のふちを頭にのせ、横のもの（wing）は真ん中に置く。絵が読めるまでは今までの絵
+{const KZ=['赤いリボン','王かん','シルクハット','麦わらぼうし','天使のわ','ネコみみ','花かざり','星のかざり','ハート','ライト','はた','すず','さくら'];
+ KZ.forEach((n,k)=>{const z=KAZARI.find(z=>z.n===n);if(!z)return;const im=new Image(),old=z.d;im.onload=()=>ICON.clear();im.src=`img/K${String(k+1).padStart(2,'0')}.webp`;
+  z.d=function(){if(!im.complete||!im.naturalWidth)return old.call(this);const a=im.naturalHeight/im.naturalWidth;
+   if(z.s==='hat'){let w=.95,h=w*a;if(h>.75){h=.75;w=h/a}g.drawImage(im,-w/2,(n==='天使のわ'?-.25:.15)-h,w,h)}
+   else{let w=.7,h=w*a;if(h>.75){h=.75;w=h/a}g.drawImage(im,-w/2,-h/2,w,h)}}})}

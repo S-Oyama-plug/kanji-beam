@@ -41,7 +41,7 @@ const KAZARI=[
 {n:'ピンクのビーム',s:'beam',c:['#ff6fb5','#ffe3f2']},
 {n:'にじいろビーム',s:'beam',c:'rainbow'},
 {n:'金のオーラ',s:'aura',sp:1}];
-const LAST=KAZARI.length-1,SLOTS={hat:'あたま',wing:'つばさ',trail:'うしろの光',beam:'ビームの色',aura:'とくべつ'};
+const LAST=KAZARI.length-1,SLOTS={hat:'あたま',wing:'手にもつもの',trail:'うしろの光',beam:'ビームの色',aura:'とくべつ'};
 const beamCol=eq=>{const i=eq&&eq.beam;const z=i!=null&&KAZARI[i];if(!z)return['#ffd83d','#fff'];if(z.c==='rainbow'){const h=(T*300)%360;return[`hsl(${h},95%,60%)`,'#fff']}return z.c};
 /* 小さな絵（一覧用）を画像にする */
 const ICON=new Map();
