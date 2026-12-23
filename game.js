@@ -71,9 +71,11 @@ function pickStage(gr,unit){const L=stages(gr,unit);if(!L.length)return home();s
  $('list1').onclick=e=>{const b=e.target.closest('[data-i]');if(b)start('stage',{gr,unit,stage:+b.dataset.i})}}
 
 /* ---- なかま ---- */
-function nkBtn(c){const id=c.id;if(!nkHave(id))return`<button class="lk" disabled><img alt="" src="img/${nkKey(id,0)}.webp">？？？<small>${c.r==='x'?`Lv.${c.lv}でなかまになる`:`ガチャで出る（${RARE[c.r]}）`}</small></button>`;
+// 進化の順に小さな絵を並べる。持っていないなかまは影だけ
+function nkEvo(c,have){if(c.n.length<2)return'';const f=have?nkForm(c.id):-1;return`<span class="evo">${c.n.map((n,k)=>nkArt(c.id,k)?`<span class="${k<=f?'on':''}${have?'':' lk'}"><img alt="${have?n:''}" title="${have?n:''}" src="img/${nkKey(c.id,k)}.webp"><i>${k?`Lv.${NK_FORM_LV[c.r][k]}`:'はじめ'}</i></span>`:'').join('<em>▶</em>')}</span>${have?`<small class="evn">${c.n.join(' → ')}</small>`:''}`}
+function nkBtn(c){const id=c.id;if(!nkHave(id))return`<button class="lk" disabled><img alt="" src="img/${nkKey(id,0)}.webp">？？？<small>${c.r==='x'?`Lv.${c.lv}でなかまになる`:`ガチャで出る（${RARE[c.r]}）`}</small>${nkEvo(c,false)}</button>`;
  const x=PR.cx[id]||0,l=nkLv(x),a=nkXpFor(l),b=nkXpFor(l+1),nx=nkNext(id);
- return`<button data-id="${id}" aria-pressed="${id===PR.use}"><img alt="" src="${nkIcon(id,id===PR.use?PR.eq:null)}">${nkName(id)}<small>Lv.${l}${nx?`　Lv.${nx}で進化`:''}</small><span class="bar x"><i style="width:${Math.min(100,(x-a)/(b-a)*100)}%"></i></span></button>`}
+ return`<button data-id="${id}" aria-pressed="${id===PR.use}"><img alt="" src="${nkIcon(id,id===PR.use?PR.eq:null)}">${nkName(id)}<small>Lv.${l}${nx?`　Lv.${nx}で進化`:''}</small><span class="bar x"><i style="width:${Math.min(100,(x-a)/(b-a)*100)}%"></i></span>${nkEvo(c,true)}</button>`}
 function nakama(){show('pick');const l=lvOf(PR.xp),u=PR.use;$('pickT').textContent=`なかま ${NK_ALL.filter(c=>nkHave(c.id)).length}/${NK_ALL.length}`;
  $('pickN').textContent=`いっしょに戦うなかま：${nkName(u)}（Lv.${nkLv(PR.cx[u])}）。戦ったなかまにも経験値がたまって、レベルが上がると進化するよ。`;$('list1').className='z';
  $('list1').innerHTML=`<h3>経験値でなかまになる（いまLv.${l}）</h3>`+NK_ALL.filter(c=>c.r==='x').map(nkBtn).join('')+`<h3>ガチャで出るなかま</h3>`+NK_GACHA.map(nkBtn).join('');
