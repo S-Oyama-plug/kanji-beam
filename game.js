@@ -56,13 +56,21 @@ for(const k of['gr','sp','kb','bd','snd'])$('s-'+k).onclick=e=>{const b=e.target
 $('unit').onchange=e=>{S.unit=+e.target.value;save();home(true)};
 const bkey=()=>S.gr+'-'+S.unit;
 function home(keep){G=null;paused=false;stopListen();show('home');if(!keep)homeW++;KR.mark();
- const l=lvOf(PR.xp),nx=NK_ALL.find(c=>c.r==='x'&&c.lv>l),a=xpFor(l),b=xpFor(l+1);
- $('medal').innerHTML=`<i class="md"></i><strong>${wallet()}</strong>まい　<span style="color:#7ad0ff">Lv.<strong>${l}</strong></span><div class="bar x"><i style="width:${Math.min(100,(PR.xp-a)/(b-a)*100)}%"></i></div>${nx?`Lv.${nx.lv}で「${nx.n[0]}」がなかまになる`:'経験値のなかまが全部そろった！'}<br>${wallet()>=GACHA?'ガチャを回せるよ！':`あと${GACHA-wallet()}まいでガチャ`}<br><small id="ptm">${KR.timeText()}</small>`;
- segs();const bk=PR.best[bkey()];$('bestTxt').textContent=`5分で何問読めるか、自己ベストに挑戦。${bk?`いまのベストは${bk}問。`:''}`;
- $('gaB').textContent=`${kinds()}/${LAST}`;$('plB').textContent=`${NK_ALL.filter(c=>nkHave(c.id)).length}/${NK_ALL.length}`}
-$('cards').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;tone(500,.05);const m=b.dataset.m;
- if(m==='stage')pickStage(S.gr,S.unit);else if(m==='chal')start('chal',{});else if(m==='prac')start('prac',{});else if(m==='gacha')gacha();else if(m==='plane')nakama()};
-for(const[c,d]of[['l',-1],['r',1]])document.querySelector('.ar.'+c).onclick=()=>{const cards=$('cards'),L=[...cards.children],m=cards.scrollLeft+cards.clientWidth/2,i=L.reduce((a,b,j)=>Math.abs(b.offsetLeft+b.offsetWidth/2-m)<Math.abs(L[a].offsetLeft+L[a].offsetWidth/2-m)?j:a,0),t=L[(i+d+L.length)%L.length];cards.scrollTo({left:t.offsetLeft+t.offsetWidth/2-cards.clientWidth/2,behavior:calm?'auto':'smooth'})};
+ const l=lvOf(PR.xp),nx=NK_ALL.find(c=>c.r==='x'&&c.lv>l),a=xpFor(l),b=xpFor(l+1),u=PR.use,cl=nkLv(PR.cx[u]),ca=nkXpFor(cl),cb=nkXpFor(cl+1),ne=nkNext(u);
+ $('rank').textContent=`Lv.${l}`;$('xpt').textContent=`経験値 ${PR.xp}　`+(nx?`Lv.${nx.lv}で「${nx.n[0]}」がなかまになる`:'経験値のなかまが全部そろった！');$('xpb').style.width=Math.min(100,(PR.xp-a)/(b-a)*100)+'%';
+ $('coin').innerHTML=`<i class="md"></i>${wallet()}`;$('who').textContent=nkName(u);$('ptm').textContent=KR.timeText();
+ $('nkc').innerHTML=`${nkName(u)}<small>Lv.${cl}</small><span class="bar x"><i style="width:${Math.min(100,(PR.xp&&PR.cx[u]?(PR.cx[u]-ca)/(cb-ca)*100:0))}%"></i></span><small>${ne?`Lv.${ne}で進化`:'これ以上は進化しない'}</small>`;
+ const ws=Object.values(PR.eq).filter(i=>KAZARI[i]);$('kzc').innerHTML=ws.length?ws.map(i=>`<img alt="${KAZARI[i].n}" title="${KAZARI[i].n}" src="${itemIcon(i)}">`).join(''):'<small>つけていない</small>';
+ segs();const bk=PR.best[bkey()];$('bestTxt').textContent=bk?`5分で何問？ ベスト${bk}問`:'5分で何問読めるか';
+ for(const x of $('modes').children)x.setAttribute('aria-pressed',x.dataset.m===S.mode);
+ $('setb').innerHTML=`${grName(S.gr)}　${KAN(S.gr)&&S.unit?`${S.unit}. ${esc(TANGEN['g'+S.gr][S.unit-1])} まで`:'（全部）'}<small>速さ：${label('sp',S.sp)}　おして変える</small>`}
+if(!['stage','chal','prac'].includes(S.mode))S.mode='stage';
+$('modes').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;tone(500,.05);S.mode=b.dataset.m;save();home(true)};
+$('go').onclick=()=>{tone(500,.05);if(S.mode==='stage')pickStage(S.gr,S.unit);else start(S.mode,{})};
+$('setb').onclick=$('optb').onclick=()=>{$('sset').hidden=false};
+document.addEventListener('click',e=>{const x=e.target.closest('[data-x]'),sh=e.target.classList&&e.target.classList.contains('sh')?e.target:x&&x.closest('.sh');if(sh&&(x||e.target===sh)){sh.hidden=true;if(!$('home').hidden)home(true)}});
+$('nkc').onclick=()=>gacha('n');$('kzc').onclick=()=>gacha('k');
+for(const b of document.querySelectorAll('[data-g]'))b.onclick=()=>gacha(b.dataset.g);
 
 /* ---- ステージをえらぶ ---- */
 function pickStage(gr,unit){const L=stages(gr,unit);if(!L.length)return home();show('pick');$('pickT').textContent=`ステージ　${grName(gr)}`;$('list1').className='s';
@@ -76,7 +84,8 @@ function nkEvo(c,have){if(c.n.length<2)return'';const f=have?nkForm(c.id):-1;ret
 function nkBtn(c){const id=c.id;if(!nkHave(id))return`<button class="lk" disabled><img alt="" src="img/${nkKey(id,0)}.webp">？？？<small>${c.r==='x'?`Lv.${c.lv}でなかまになる`:`ガチャで出る（${RARE[c.r]}）`}</small>${nkEvo(c,false)}</button>`;
  const x=PR.cx[id]||0,l=nkLv(x),a=nkXpFor(l),b=nkXpFor(l+1),nx=nkNext(id);
  return`<button data-id="${id}" aria-pressed="${id===PR.use}"><img alt="" src="${nkIcon(id,id===PR.use?PR.eq:null)}">${nkName(id)}<small>Lv.${l}${nx?`　Lv.${nx}で進化`:''}</small><span class="bar x"><i style="width:${Math.min(100,(x-a)/(b-a)*100)}%"></i></span>${nkEvo(c,true)}</button>`}
-function nakama(){show('pick');const l=lvOf(PR.xp),u=PR.use;$('pickT').textContent=`なかま ${NK_ALL.filter(c=>nkHave(c.id)).length}/${NK_ALL.length}`;
+function nakama(){return gacha('n')}
+function nakamaOld(){show('pick');const l=lvOf(PR.xp),u=PR.use;$('pickT').textContent=`なかま ${NK_ALL.filter(c=>nkHave(c.id)).length}/${NK_ALL.length}`;
  $('pickN').textContent=`いっしょに戦うなかま：${nkName(u)}（Lv.${nkLv(PR.cx[u])}）。戦ったなかまにも経験値がたまって、レベルが上がると進化するよ。`;$('list1').className='z';
  $('list1').innerHTML=`<h3>経験値でなかまになる（いまLv.${l}）</h3>`+NK_ALL.filter(c=>c.r==='x').map(nkBtn).join('')+`<h3>ガチャで出るなかま</h3>`+NK_GACHA.map(nkBtn).join('');
  $('list1').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;PR.use=b.dataset.id;nkPic(nkKey(PR.use,nkForm(PR.use)));save();tone(880,.08);const t=$('pick').scrollTop;nakama();$('pick').scrollTop=t}}
@@ -85,13 +94,20 @@ window.nkLoaded=()=>{if(!$('gacha').hidden)$('gv').innerHTML=`<img alt="いま�
 /* ---- ガチャ ---- */
 const machine=()=>`<svg viewBox="0 0 200 260" aria-hidden="true"><rect x="40" y="150" width="120" height="100" rx="14" fill="#e0457f" stroke="#17131f" stroke-width="6"/><circle cx="100" cy="85" r="75" fill="#bfeaff" stroke="#17131f" stroke-width="6"/>${[[70,70,'#ffe14a'],[115,60,'#ff5a7a'],[90,110,'#2fd06b'],[130,100,'#3fb6ff'],[60,115,'#a45cff'],[100,40,'#ff7a1a']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="17" fill="${c}" stroke="#17131f" stroke-width="4"/>`).join('')}<circle cx="100" cy="195" r="24" fill="#fff" stroke="#17131f" stroke-width="5"/><rect x="88" y="190" width="24" height="10" rx="4" fill="#17131f"/><rect x="72" y="228" width="56" height="14" rx="6" fill="#17131f"/></svg>`;
 let gGot=-1;
-function gacha(){show('gacha');$('gres').hidden=true;const w=wallet();$('gm').innerHTML=machine();$('gv').innerHTML=`<img alt="いまのなかま" src="${nkIcon(PR.use,PR.eq)}">`;$('gw').innerHTML=`<i class="md"></i>使えるメダル ${w}まい`;$('gp').disabled=w<GACHA;
- $('gh').textContent=(w<GACHA?`あと${GACHA-w}まいで回せるよ。`:'')+'飾りか、なかまが出る。レアとSRのなかまは出にくい。同じなかまがまた出ると、そのなかまの経験値が100ふえる。';$('gn').textContent=`飾り ${kinds()}/${LAST}　なかま ${NK_GACHA.filter(c=>nkHave(c.id)).length}/${NK_GACHA.length}`;
+let GT='k';
+function gacha(t){if(t==='k'||t==='n')GT=t;show('gacha');$('gres').hidden=true;const w=wallet();$('gm').innerHTML=machine();$('gv').innerHTML=`<img alt="いまのなかま" src="${nkIcon(PR.use,PR.eq)}">`;$('gw').innerHTML=`<i class="md"></i>使えるメダル ${w}まい`;$('gp').disabled=w<GACHA;
+ $('gh').textContent=(w<GACHA?`あと${GACHA-w}まいで回せるよ。`:'')+'コスチュームか、なかまが出る。レアとSRのなかまは出にくい。同じなかまがまた出ると、そのなかまの経験値が100ふえる。';
+ $('gtk').textContent=`コスチューム ${kinds()}/${LAST}`;$('gtn').textContent=`なかま ${NK_ALL.filter(c=>nkHave(c.id)).length}/${NK_ALL.length}`;$('gtk').setAttribute('aria-pressed',GT==='k');$('gtn').setAttribute('aria-pressed',GT==='n');
+ $('glist').hidden=GT!=='k';$('nlist').hidden=GT!=='n';const u=PR.use;
+ $('gnote').textContent=GT==='k'?'コスチュームをおすと、つけたり外したりできるよ。':`いっしょに戦うなかま：${nkName(u)}（Lv.${nkLv(PR.cx[u])}）。おすと、いっしょに戦うなかまを変えられるよ。戦ったなかまにも経験値がたまって、レベルが上がると進化する。`;
+ $('nlist').innerHTML=`<h3>経験値でなかまになる（いまLv.${lvOf(PR.xp)}）</h3>`+NK_ALL.filter(c=>c.r==='x').map(nkBtn).join('')+`<h3>ガチャで出るなかま</h3>`+NK_GACHA.map(nkBtn).join('');
  let h='';for(const s of Object.keys(SLOTS)){h+=`<h3>${SLOTS[s]}</h3>`;KAZARI.forEach((z,i)=>{if(z.s!==s)return;const n=PR.item[i]||0;h+=n?`<button data-i="${i}" class="${z.sp?'sp':''}" aria-pressed="${PR.eq[z.s]===i}"><img alt="" src="${itemIcon(i)}">${z.n}${n>1?`<em>×${n}</em>`:''}</button>`:`<button disabled class="${z.sp?'sp':''}"><img alt="" src="${itemIcon(i)}">${z.sp?'全部そろえると…':'？？？'}</button>`})}
  $('glist').innerHTML=h}
 const wear=(i,on)=>{const s=KAZARI[i].s;if(on)PR.eq[s]=i;else delete PR.eq[s];save()};
+$('gtab').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;tone(500,.05);gacha(b.dataset.t)};
+$('nlist').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;PR.use=b.dataset.id;nkPic(nkKey(PR.use,nkForm(PR.use)));save();tone(880,.08);const t=$('gacha').scrollTop;gacha();$('gacha').scrollTop=t};
 $('glist').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i,t=$('gacha').scrollTop;wear(i,PR.eq[KAZARI[i].s]!==i);gacha();$('gacha').scrollTop=t};
-function gshow(i,isNew){gGot=i;if(typeof i==='string'){const c=NK[i];$('gr1').innerHTML=`<img alt="" src="${nkIcon(i)}">`;$('gr2').textContent=nkName(i);$('gr3').textContent=(isNew?`新しいなかま！（${RARE[c.r]}）`:`もう持っているよ（×${PR.nk[i]}）　経験値+100`)+(c.n.length>1?`　${c.n.length}段階まで進化する`:'');$('gwear').textContent='いっしょに戦う';$('gwear').hidden=PR.use===i;$('gres').hidden=false;isNew||c.r!=='n'?SE.lv():SE.ng();return}$('gwear').textContent='つける';const z=KAZARI[i];$('gr1').innerHTML=`<img alt="" src="${itemIcon(i)}">`;$('gr2').textContent=z.n;$('gr3').textContent=(z.sp?'コンプリートおめでとう！ 特別な飾りだ！':isNew?`新しい飾り！（${kinds()}/${LAST}）`:`もう持っているよ（×${PR.item[i]}）`)+`　つける場所：${SLOTS[z.s]}`;$('gwear').hidden=PR.eq[z.s]===i;$('gres').hidden=false;z.sp||isNew?SE.lv():SE.ng()}
+function gshow(i,isNew){gGot=i;if(typeof i==='string'){const c=NK[i];$('gr1').innerHTML=`<img alt="" src="${nkIcon(i)}">`;$('gr2').textContent=nkName(i);$('gr3').textContent=(isNew?`新しいなかま！（${RARE[c.r]}）`:`もう持っているよ（×${PR.nk[i]}）　経験値+100`)+(c.n.length>1?`　${c.n.length}段階まで進化する`:'');$('gwear').textContent='いっしょに戦う';$('gwear').hidden=PR.use===i;$('gres').hidden=false;isNew||c.r!=='n'?SE.lv():SE.ng();return}$('gwear').textContent='つける';const z=KAZARI[i];$('gr1').innerHTML=`<img alt="" src="${itemIcon(i)}">`;$('gr2').textContent=z.n;$('gr3').textContent=(z.sp?'コンプリートおめでとう！ 特別なコスチュームだ！':isNew?`新しいコスチューム！（${kinds()}/${LAST}）`:`もう持っているよ（×${PR.item[i]}）`)+`　つける場所：${SLOTS[z.s]}`;$('gwear').hidden=PR.eq[z.s]===i;$('gres').hidden=false;z.sp||isNew?SE.lv():SE.ng()}
 $('gp').onclick=()=>{if(wallet()<GACHA)return;PR.used+=GACHA;const all=[...Array(LAST).keys(),...NK_GACHA.map(c=>c.id)],has=k=>typeof k==='number'?PR.item[k]:PR.nk[k],nw=all.filter(k=>!has(k));
  const L=nw.length&&PR.dup>=PITY?nw:all,wt=k=>typeof k==='number'?1:GW[NK[k].r];let r=Math.random()*L.reduce((a,k)=>a+wt(k),0),i=L[L.length-1];for(const k of L){r-=wt(k);if(r<0){i=k;break}}
  const isNew=!has(i);PR.dup=isNew?0:PR.dup+1;if(typeof i==='number')PR.item[i]=(PR.item[i]||0)+1;else{PR.nk[i]=(PR.nk[i]||0)+1;if(!isNew)PR.cx[i]=(PR.cx[i]||0)+100;nkPic(nkKey(i,nkForm(i)))}save();$('gp').disabled=true;$('gm').className='';void $('gm').offsetWidth;$('gm').className='sp';tone(300,.4,'triangle',900,.15);setTimeout(()=>{gacha();gshow(i,isNew)},calm?0:550)};
@@ -238,7 +254,9 @@ function ypos(SH){const s=Math.min(W,SH)*.11,by=SH*.17,top=-s*1.8;let x=W/2,y=by
 function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-prev)/1000||0);prev=now;if(paused)dt=0;T+=dt;
  const inGame=G&&!$('game').hidden,SH=inGame?$('stage').clientHeight:H;
  g.save();if(inGame&&G.hurt&&G.t<.35&&!calm)g.translate(rnd(10)-5,rnd(10)-5);bg(inGame?G.world:homeW%5,dt);
- if(!inGame){const u=Math.min(W,H)*.1;g.save();g.translate(W*.86,H*.36+Math.sin(T*2)*8);g.scale(u,u);MON[ST[homeW%5].m]();g.restore();if(!$('home').hidden)nkDraw(W*.14,H*.72,Math.min(W,H)*.09,PR.use,PR.eq)}
+ if(!inGame){if(!$('home').hidden){const r=$('mid').children[1].getBoundingClientRect(),lw=$('low').getBoundingClientRect(),cx=r.left+r.width/2,ps=Math.max(30,Math.min(r.height/3.4,r.width/3.6,150)),py=lw.top-ps*1.2;
+  g.save();g.globalAlpha=.85;const gr=g.createRadialGradient(cx,py-ps*.4,0,cx,py-ps*.4,ps*2.1);gr.addColorStop(0,'#fff8c8');gr.addColorStop(.7,'#ffe98acc');gr.addColorStop(1,'rgba(255,233,138,0)');g.fillStyle=gr;g.beginPath();g.arc(cx,py-ps*.4,ps*2.1,0,7);g.fill();g.restore();
+  nkDraw(cx,py,ps,PR.use,PR.eq)}}
  else step(dt,SH);
  drawParts(dt);if(inGame&&G&&G.hurt&&G.t<.3){g.fillStyle='rgba(255,30,60,'+(.45*(1-G.t/.3))+')';g.fillRect(0,0,W,H)}g.restore()}
 function step(dt,SH){G.t+=dt;if(G.ph==='play'&&dt)KR.tick(dt);if(G.mt>0){G.mt-=dt;if(G.mt<=0)say('')}if(G.pt>0){G.pt-=dt;if(G.pt<=0)$('pop').innerHTML=''}if(G.yh>0)G.yh-=dt;

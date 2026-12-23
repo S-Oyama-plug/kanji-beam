@@ -4,6 +4,23 @@
 <meta name="claude:search" content="妖怪がビームのように吐き出す漢字の問題文を読み、【】の言葉の読みを入力して、なかまモンスターが口からビームを出して撃ち返す漢字読みシューティングゲーム。正しく読むたびに妖怪のHPが減り、0でたおせる。問題は光村図書の小1〜小6の単元順で、最近勉強した単元を選ぶと習っていない漢字は出ない。中学と難読の言葉もある。ステージ、5分のチャレンジ、時間制限なしの練習。答えるたびに言葉の意味が出る。経験値で飛行機が増え、メダルで飾りのガチャが回せる。ローマ字、かな、声、画面の五十音で答えられる。学級コードを入れて、記録とプレイ時間をまとめて先生に送れる。パスキーで、ほかの端末でも続きから遊べる。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Klee+One:wght@600&display=swap">
 <style>
+#home{display:grid;grid-template:auto minmax(0,1fr) auto/clamp(110px,18vw,210px) minmax(0,1fr) clamp(110px,18vw,210px);gap:8px 10px;padding:12px 14px max(12px,env(safe-area-inset-bottom));overflow:hidden}
+#top{grid-column:1/-1;display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}#top>*{background:var(--dk);border-radius:12px;padding:6px 12px}#top button{border-width:2px;font-size:15px}#net.in{background:#2a9d4e}
+#rank{background:var(--y)!important;color:var(--ink);font:400 20px/1.2 var(--T);display:grid;place-items:center;white-space:nowrap}#xp{flex:1 1 200px;font-size:14px}#xp .bar{margin:5px 0 0}#coin{font-size:22px;display:flex;align-items:center;gap:6px}
+.col{display:grid;gap:8px;align-content:center;z-index:1}.col>span{font-size:13px;background:var(--dk);border-radius:8px;padding:2px 8px;justify-self:start}.col>button{min-height:58px;padding:6px 8px;font-size:15px;transform:skewX(-4deg);box-shadow:0 4px 0 #0006}
+#nkc,#kzc{background:#fff;color:var(--ink);font-size:16px}#nkc small,#kzc small{display:block;font-size:12px;font-weight:400}#nkc .bar{display:block;height:8px;background:#0002;margin:4px 0}#mid>div:nth-child(2){width:100%;align-self:stretch}#kzc img{width:44px;height:34px;object-fit:contain;vertical-align:middle}
+#mid{display:grid;grid-template-rows:auto 1fr auto;justify-items:center;text-align:center;min-height:0}
+h1{margin:0;white-space:nowrap;font-size:clamp(30px,5.4vw,62px);line-height:1.02;transform:skewX(-8deg) rotate(-3deg);pointer-events:none;text-align:center}h1 b{font-weight:400;color:var(--y)}
+#low{display:grid;justify-items:center;gap:4px}#who{white-space:nowrap;background:var(--dk);border-radius:99px;padding:2px 16px}#ptm{background:var(--dk);border-radius:10px;padding:1px 12px;font-size:14px}
+#bot{grid-column:1/-1;display:grid;gap:8px}#modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:760px;width:100%;margin:auto}
+#modes button{font:400 clamp(17px,2.8vw,26px)/1.2 var(--T);min-height:58px;transform:skewX(-6deg);padding:4px;background:var(--c)}#modes button[aria-pressed=true]{border-color:var(--y);outline:4px solid var(--ink);box-shadow:0 0 0 8px var(--y)}#modes button[aria-pressed=false]{filter:brightness(.72)}
+#modes small{display:block;font:700 12px/1.3 "Hiragino Sans","BIZ UDPGothic",sans-serif}
+#gob{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px;max-width:760px;width:100%;margin:6px auto 0}#go{font:400 clamp(24px,4vw,36px)/1.2 var(--T);min-height:64px}#setb{font-size:16px;background:var(--dk)}#setb small{display:block;font-size:12px;font-weight:400}
+.sh{position:fixed;inset:0;overflow:auto;background:#17131fd9;z-index:5;padding:14px;display:grid;place-items:center}.sh>div{width:min(100%,860px);background:#2a2438;border:4px solid #fff;border-radius:18px;padding:16px 20px}
+.hd{display:flex;gap:12px;align-items:center}.hd h2{margin:0;flex:1;font-size:clamp(24px,4vw,40px)}
+#set{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;font-size:15px;margin-top:12px}#set fieldset:first-child,#set .u{grid-column:1/-1}
+#gtab{display:flex;gap:8px;margin:18px 0 8px}#gtab button{font:400 clamp(18px,2.6vw,24px)/1.3 var(--T);flex:1;max-width:280px}#gtab button[aria-pressed=true]{background:var(--y);color:var(--ink);border-color:var(--red)}
+@media(max-width:560px){#home{grid-template-columns:96px minmax(0,1fr) 96px;padding:10px 8px;gap:6px}#top>*{padding:4px 8px}#top button{font-size:13px}#rank{font-size:16px}#coin{font-size:18px}.col>button{font-size:13px;min-height:50px;padding:4px 3px}#set{grid-template-columns:1fr}}
 :root{color-scheme:light;--ink:#17131f;--y:#ffe14a;--red:#ff3b30;--dk:#17131fd9;--T:"Dela Gothic One","Hiragino Sans","BIZ UDPGothic",sans-serif;--K:"Klee One","UD Digi Kyokasho N-R","UD デジタル 教科書体 NK-R","Hiragino Sans",serif}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%}body{margin:0;background:#17131f;color:#fff;font:700 17px/1.5 "Hiragino Sans","BIZ UDPGothic","Yu Gothic","Noto Sans JP",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
@@ -17,48 +34,36 @@ button.go{background:var(--red)}button[aria-pressed=true]{background:#fff;color:
 .v{position:fixed;inset:0;overflow:auto}
 a{color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#nlist{display:grid;gap:12px;margin:14px 0}#nlist.s{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}#nlist.z{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}#nlist button{background:var(--dk);padding:8px;line-height:1.3;min-height:112px}#nlist .no{font-size:42px;display:block;line-height:1.1}#nlist b{display:inline-block;border-radius:99px;padding:1px 12px;font-size:16px;background:#fff3;margin-top:4px}#nlist small{font-size:13px;display:block;font-weight:400;margin-top:3px}#nlist .c1{border-color:var(--y)}#nlist .c1 b{background:var(--y);color:var(--ink)}#nlist .c2{border-color:var(--y);background:linear-gradient(120deg,#d8264ed9,#f79a1cd9,#1fbf8ad9,#2a6fe0d9)}#nlist .c2 b{background:#fff;color:var(--red)}#nlist.z button{background:#fff;color:var(--ink)}#nlist img{width:120px;height:100px;display:block;margin:auto;object-fit:contain}#nlist.z button[aria-pressed=true]{background:var(--y);border-color:var(--red)}#nlist.z .lk{background:#fffb}#nlist .lk img{filter:brightness(0);opacity:.55}#nlist h3{grid-column:1/-1;margin:10px 0 0}#nlist.z{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}#nlist .evo{display:flex;justify-content:center;align-items:center;gap:2px;margin-top:6px;border-top:2px dashed #0002;padding-top:6px}#nlist .evo span{display:block;width:52px}#nlist .evo img{width:48px;height:44px;opacity:.45}#nlist .evo .on img{opacity:1}#nlist .evo .lk img{filter:brightness(0);opacity:.4}#nlist .evo i{display:block;font-style:normal;font-size:11px;font-weight:400}#nlist .evo em{font-style:normal;font-size:11px;opacity:.6}#nlist .evn{font-size:11px!important;opacity:.8}#nlist .bar{display:block;margin:4px auto 0;max-width:110px;background:#0002}
 </style><script src="config.js?v=3"></script></head><body><canvas id="cv" aria-hidden="true"></canvas>
 
 <style>
-#home{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;overflow:hidden}
-#top{display:flex;justify-content:space-between;align-items:flex-start;padding:20px 18px 4px;gap:12px}
-h1{margin:0;font-size:clamp(38px,8vw,84px);line-height:1;transform:skewX(-8deg) rotate(-3deg);transform-origin:0 0;white-space:nowrap}h1 b{font-weight:400;color:var(--y)}
-#medal{background:var(--dk);border-radius:12px;padding:6px 14px;text-align:right;line-height:1.35;font-size:15px;min-width:13em}#medal strong{font-size:22px}
 .bar{height:8px;border-radius:9px;background:#fff4;overflow:hidden;margin:3px 0 4px}.bar i{display:block;height:100%;background:var(--y)}.bar.x i{background:#7ad0ff}
-#mid{position:relative;display:flex;align-items:flex-start;padding-top:1vh;min-height:0}
-#cards{display:flex;gap:24px;overflow-x:auto;scroll-snap-type:x mandatory;width:100%;padding:12px max(12%,calc(50% - 300px));scrollbar-width:none}#cards::-webkit-scrollbar{display:none}
-#cards button{flex:0 0 100%;max-width:600px;height:min(27vh,260px);scroll-snap-align:center;transform:skewX(-6deg);border:5px solid #fff;border-radius:18px;padding:0;overflow:hidden;position:relative;text-align:left;box-shadow:0 8px 0 #0006;background:var(--c)}
-#cards span{position:absolute;transform:skewX(6deg)}#cards .n{left:28px;top:12px;font-size:clamp(34px,6.4vw,62px);line-height:1.2}#cards .d{left:0;right:0;bottom:0;background:var(--dk);padding:10px 30px 12px;font-size:clamp(15px,2.2vw,20px);line-height:1.45;transform:none}
-#cards .b{right:26px;top:6%;font-size:clamp(60px,12vw,130px);line-height:1.1;color:#ffffff55;-webkit-text-stroke:0}
-.ar{position:absolute;z-index:2;top:calc(1vh + min(13.5vh,130px) - 26px);width:56px;height:88px;padding:0;font-size:26px;background:var(--dk)}.ar.l{left:10px}.ar.r{right:10px}
-#set{background:var(--dk);padding:10px 16px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:auto auto auto auto;gap:6px 18px;align-items:end;font-size:15px;justify-content:start}
 #set label,#set legend{display:block;font-size:13px;padding:0}#set fieldset{border:0;margin:0;padding:0}.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{padding:2px 10px;min-width:44px;border-width:2px;white-space:nowrap}
 #set .wide{grid-column:1/-1}#set .u{grid-column:span 3}#unit{width:min(100%,480px);background:#fff;color:var(--ink);border-width:2px}#pn{display:block;font-size:13px;font-weight:400}
-#tr{display:grid;gap:6px;justify-items:stretch}#net,#qb{min-height:36px;border-width:2px;font-size:14px;padding:2px 10px}#net.in{background:#2a9d4e}
 #login,#qr{position:fixed;inset:0;background:#17131fe0;z-index:10;display:grid;place-items:center;overflow:auto;padding:12px}
 #login>div,#qr>div{background:#2a2438;border:4px solid #fff;border-radius:18px;padding:16px 20px;width:min(100%,560px);display:grid;gap:10px;text-align:center}
 #login h2,#qr h2{margin:0;font-size:clamp(24px,5vw,38px)}#login p,#qr p{margin:0}
 #qr svg{width:min(66vw,52vh,340px);height:auto;display:block;margin:auto;border-radius:10px}#qu{font-size:13px;font-weight:400;word-break:break-all;-webkit-user-select:text;user-select:text}
 #cred{grid-column:1/-1;font-size:13px;font-weight:400;margin:0;opacity:.85}
-@media(max-width:820px){#set{grid-template-columns:1fr 1fr}#set fieldset:first-child,#set .u{grid-column:1/-1}#set .seg button{flex:1;padding:2px 4px}.ar{width:44px;height:64px;top:calc(1vh + min(13.5vh,130px) - 20px)}#top{padding:20px 12px 2px}#medal{font-size:13px;min-width:0}}
 @media(max-width:480px){.seg button{padding:2px 0!important;font-size:13px}#cred{display:none}}
-@media(max-height:620px){#cards button{height:min(34vh,200px)}#cards .d{padding:6px 30px 8px}}
 </style>
-<main id="home" class="v"><div id="top"><h1 class="t">漢字<b>ビーム</b></h1><div id="tr"><div id="medal"></div><button id="net">学級コードで入る</button><button id="qb" hidden>違う端末で開く</button></div></div>
-<div id="mid"><button class="ar l" aria-label="前のモード">◀</button><div id="cards">
-<button data-m="stage" style="--c:#ff7a1a"><span class="b t">10</span><span class="n t">ステージ</span><span class="d">妖怪が吐き出す問題を読んで、HPを0にすればクリア。1回もまちがえないとクリア2。</span></button>
-<button data-m="chal" style="--c:#d8264e"><span class="b t">5:00</span><span class="n t">チャレンジ</span><span class="d" id="bestTxt"></span></button>
-<button data-m="prac" style="--c:#2a9d4e"><span class="b t">∞</span><span class="n t">練習</span><span class="d">時間制限なし。問題は消えないので、じっくり読める。</span></button>
-<button data-m="gacha" style="--c:#e0457f"><span class="b t" id="gaB"></span><span class="n t">ガチャ</span><span class="d">メダル10まいで1回。飾りやなかまが出る。</span></button>
-<button data-m="plane" style="--c:#3569e0"><span class="b t" id="plB"></span><span class="n t">なかま</span><span class="d">経験値でなかまがふえる。戦ったなかまは育って進化する。</span></button></div><button class="ar r" aria-label="次のモード">▶</button></div>
-<div id="set"><fieldset><legend>学年</legend><div class="seg" id="s-gr"></div></fieldset>
+<main id="home" class="v">
+<div id="top"><div id="rank"></div><div id="xp"><span id="xpt"></span><div class="bar x"><i id="xpb"></i></div></div><div id="coin"></div><button id="qb" hidden>違う端末で開く</button><button id="optb">設定</button><button id="net">学級コードで入る</button></div>
+<div class="col" id="left"><span>いっしょに戦うなかま</span><button id="nkc"></button><span>コスチューム</span><button id="kzc"></button></div>
+<div id="mid"><h1 class="t">漢字<b>ビーム</b></h1><div></div><div id="low"><div id="who"></div><div id="ptm"></div></div></div>
+<div class="col"><button data-g="g" style="background:#e0457f">ガチャ</button><button data-g="k" style="background:#ff7a1a">コスチューム</button><button data-g="n" style="background:#3569e0">なかま</button></div>
+<div id="bot"><div id="modes"><button data-m="stage" style="--c:#ff7a1a">ステージ<small>妖怪のHPを0にしてクリア</small></button><button data-m="chal" style="--c:#d8264e">チャレンジ<small id="bestTxt">5分で何問読めるか</small></button><button data-m="prac" style="--c:#2a9d4e">練習<small>時間制限なし。じっくり読める</small></button></div>
+<div id="gob"><button id="setb"></button><button id="go" class="go">スタート！</button></div></div>
+<div id="sset" class="sh" hidden><div><div class="hd"><h2 class="t">問題と設定</h2><button data-x>とじる</button></div><div id="set"><fieldset><legend>学年</legend><div class="seg" id="s-gr"></div></fieldset>
 <div class="u" id="unitbox"><label for="unit">最近勉強した単元（えらばなくてもOK）</label><select id="unit"></select><span id="pn"></span></div>
 <fieldset><legend>速さ</legend><div class="seg" id="s-sp"></div></fieldset>
 <fieldset><legend>答え方</legend><div class="seg" id="s-kb"></div></fieldset>
 <fieldset><legend>五十音ボード</legend><div class="seg" id="s-bd"></div></fieldset>
 <fieldset><legend>音</legend><div class="seg" id="s-snd"></div></fieldset>
 
-<p id="cred">記録はこの端末に残ります。学級コードで入って「まとめて先生に送る」をおすと、先生に届きます。違う端末で続きから遊ぶときは、「違う端末で開く」でパスキーを作ります。</p></div><div id="login" hidden role="dialog" aria-label="学級コードで入る"></div>
+<p id="cred">記録はこの端末に残ります。学級コードで入って「まとめて先生に送る」をおすと、先生に届きます。違う端末で続きから遊ぶときは、「違う端末で開く」でパスキーを作ります。</p></div><button class="go" data-x style="width:100%;margin-top:14px;min-height:54px">きまり</button></div></div>
+<div id="login" hidden role="dialog" aria-label="学級コードで入る"></div>
 <div id="qr" hidden role="dialog" aria-label="違う端末で開く"></div>
 </main>
 
@@ -84,7 +89,7 @@ h1{margin:0;font-size:clamp(38px,8vw,84px);line-height:1;transform:skewX(-8deg) 
 #gres{position:fixed;inset:0;background:#17131fd0;z-index:8;display:grid;place-items:center;text-align:center;padding:16px}#gres>div{width:min(100%,460px)}#gr1 img{height:min(34vh,260px);max-width:100%;animation:gr .6s cubic-bezier(.2,1.8,.5,1)}@keyframes gr{from{transform:scale(0) rotate(-200deg)}}#gres h2{font-size:clamp(28px,6vw,46px);margin:6px 0}#gm.sp svg{animation:sp .5s}@keyframes sp{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
 @media(max-width:640px){#gx{grid-template-columns:110px minmax(0,1fr)}#gv{display:none}}
 </style>
-<main id="gacha" class="v" hidden><div class="in"><button data-home>◀ もどる</button><div id="gx"><div id="gm"></div><div><h2 class="t">ガチャ</h2><p id="gw"></p><button class="go" id="gp">1回まわす（10まい）</button><p id="gh"></p></div><div id="gv"></div></div><h2 class="t" id="gn" style="font-size:32px"></h2><p style="margin:0">飾りをおすと、つけたり外したりできるよ。</p><div id="glist"></div></div>
+<main id="gacha" class="v" hidden><div class="in"><button data-home>◀ もどる</button><div id="gx"><div id="gm"></div><div><h2 class="t">ガチャ</h2><p id="gw"></p><button class="go" id="gp">1回まわす（10まい）</button><p id="gh"></p></div><div id="gv"></div></div><div id="gtab"><button data-t="k" id="gtk"></button><button data-t="n" id="gtn"></button></div><p id="gnote" style="margin:0"></p><div id="glist"></div><div id="nlist" class="z" hidden></div></div>
 <div id="gres" hidden><div><div id="gr1"></div><h2 class="t" id="gr2"></h2><p id="gr3"></p><div class="row2"><button class="go" id="gwear">つける</button><button id="gclose">とじる</button></div></div></div></main>
 
 <style>
@@ -135,5 +140,5 @@ h1{margin:0;font-size:clamp(38px,8vw,84px);line-height:1;transform:skewX(-8deg) 
 <main id="end" class="v" hidden><div class="in"><h2 id="ttl" class="t"></h2><div id="sum"></div><div id="got"></div>
 <div id="eb"></div><ul id="list"></ul></div></main>
 
-<script src="qrcode.js"></script><script src="kiroku.js?v=1"></script><script src="mondai.js?v=5"></script><script src="mondai2.js?v=5"></script><script src="art.js?v=6"></script><script src="nakama_data.js?v=5"></script><script src="nakama.js?v=5"></script><script src="game.js?v=14"></script>
+<script src="qrcode.js"></script><script src="kiroku.js?v=1"></script><script src="mondai.js?v=5"></script><script src="mondai2.js?v=5"></script><script src="art.js?v=6"></script><script src="nakama_data.js?v=5"></script><script src="nakama.js?v=5"></script><script src="game.js?v=15"></script>
 </body></html>
