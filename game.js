@@ -192,7 +192,7 @@ function start(mode,o){const gr=o.gr||S.gr,unit=o.unit??S.unit;let q;
  if(mode==='stage')q=shuffle(stages(gr,unit)[o.stage]||[]);else if(o.list)q=shuffle(o.list);else q=shuffle(pool(gr,unit));
  if(!q.length)return home();if(mode==='prac'&&!o.list)q=q.slice(0,10);
  lastStart=[mode,o];stopListen();
- G={mode,gr,unit,stage:o.stage,custom:!!o.list,q,qi:-1,n:0,life:3,score:0,combo:0,max:0,done:[],ph:'',t:0,p:0,hint:0,lim:mode==='prac'?0:+S.sp,time:300,world:mode==='stage'?o.stage%5:mode==='chal'?0:0|rnd(5),xp0:PR.xp,md0:wallet(),gainMd:0,mt:0,pt:0,yx:0,yh:0,hpMax:mode==='chal'?10:q.length,hp:0,kills:0,ta:mode==='chal'&&!!o.ta,gmd:0,gok:0};if(G.ta)G.time=0;
+ G={mode,gr,unit,stage:o.stage,custom:!!o.list,q,qi:-1,n:0,life:3,score:0,combo:0,max:0,done:[],ph:'',t:0,p:0,hint:0,lim:mode==='prac'?0:+S.sp,time:300,world:mode==='stage'?o.stage%5:mode==='chal'?0:0|rnd(5),xp0:PR.xp,md0:wallet(),gainMd:0,mt:0,pt:0,yx:0,yh:0,hpMax:mode==='chal'?10:q.length,hp:0,kills:0,ta:mode==='chal'&&!!o.ta,gmd:0,gok:0};if(G.ta)G.time=0;ALOG.log('kanji-beam',mode==='stage'?'ステージ':mode==='prac'?'練習':G.ta?'50問トライ':'5分チャレンジ',grName(gr)+(KAN(gr)&&+unit?` 単元${unit}まで`:'')+(mode==='stage'?` ステージ${+o.stage+1}`:''));
  if(PR.day!==today()){PR.day=today();PR.medal+=3;G.gainMd+=3;G.daily=1;save()}
  paused=false;parts=[];beam=null;show('game');$('pause').hidden=$('ans').hidden=true;$('board').hidden=S.bd!=='1';$('band').textContent='';micUI();intro()}
 function intro(){G.ph='intro';G.t=0;G.hp=G.hpMax;G.cur=null;$('card').hidden=true;buf='';drawBuf();SE.stage();
