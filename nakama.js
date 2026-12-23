@@ -5,11 +5,11 @@ const NK_FORM_LV={x:[1,16],n:[1],r:[1,30],s:[1,30,55]},RARE={x:'経験値のな�
 const nkKey=(id,f)=>NK[id].n.length>1?`${id}-${f+1}`:id;
 const nkArt=(id,f=0)=>!!NK_POS[nkKey(id,f)];
 const NK_ALL=NAKAMA.filter(c=>nkArt(c.id)),NK_GACHA=NK_ALL.filter(c=>c.r!=='x');
-const nkLv=x=>Math.floor(Math.sqrt((x||0)/8))+1,nkXpFor=l=>8*(l-1)**2;
+const NK_MAX=65,nkLv=x=>Math.min(NK_MAX,Math.floor(Math.sqrt((x||0)/8))+1),nkXpFor=l=>8*(l-1)**2;
 // いまの姿（0から）。レベルが足りて、絵ができている段階まで
 function nkForm(id){const c=NK[id],l=nkLv(PR.cx[id]);let f=0;for(let k=1;k<c.n.length;k++)if(l>=NK_FORM_LV[c.r][k]&&nkArt(id,k))f=k;return f}
-// メダル集めのボーナス。レア度が高いほど、レベルが高いほど多い（最大2倍）
-const NK_BONUS={x:0,n:.05,r:.15,s:.3},nkBonus=id=>NK[id]?Math.min(1,NK_BONUS[NK[id].r]+.01*(nkLv(PR.cx[id])-1)):0;
+// メダル集めのボーナス。レア度のもとの割合＋1レベルにつき1.5%（Lv.65でSRは+156%）
+const NK_BONUS={x:.1,n:.2,r:.4,s:.6},nkBonus=id=>NK[id]?NK_BONUS[NK[id].r]+.015*(nkLv(PR.cx[id])-1):0;
 const nkName=id=>NK[id].n[nkForm(id)];
 const nkHave=id=>{const c=NK[id];return c&&nkArt(id)&&(c.r==='x'?lvOf(PR.xp)>=c.lv:(PR.nk[id]||0)>0)};
 // 次の進化のレベル（ないときは0）

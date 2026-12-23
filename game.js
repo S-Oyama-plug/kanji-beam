@@ -59,7 +59,7 @@ function home(keep){G=null;paused=false;stopListen();show('home');if(!keep)homeW
  const l=lvOf(PR.xp),nx=NK_ALL.find(c=>c.r==='x'&&c.lv>l),a=xpFor(l),b=xpFor(l+1),u=PR.use,cl=nkLv(PR.cx[u]),ca=nkXpFor(cl),cb=nkXpFor(cl+1),ne=nkNext(u);
  $('rank').textContent=`Lv.${l}`;$('xpt').textContent=`経験値 ${PR.xp}　`+(nx?`Lv.${nx.lv}で「${nx.n[0]}」がなかまになる`:'経験値のなかまが全部そろった！');$('xpb').style.width=Math.min(100,(PR.xp-a)/(b-a)*100)+'%';
  $('coin').innerHTML=`<i class="md"></i>${wallet()}`;$('who').textContent=nkName(u);$('ptm').textContent=KR.timeText();
- $('nkc').innerHTML=`${nkName(u)}<small>Lv.${cl}</small><span class="bar x"><i style="width:${Math.min(100,(PR.xp&&PR.cx[u]?(PR.cx[u]-ca)/(cb-ca)*100:0))}%"></i></span><small>${ne?`Lv.${ne}で進化`:'これ以上は進化しない'}</small><small>メダル +${Math.round(nkBonus(u)*100)}%</small>`;
+ $('nkc').innerHTML=`${nkName(u)}<small>Lv.${cl}${cl>=NK_MAX?'（最大）':''}</small><span class="bar x"><i style="width:${Math.min(100,(PR.xp&&PR.cx[u]?(PR.cx[u]-ca)/(cb-ca)*100:0))}%"></i></span><small>${ne?`Lv.${ne}で進化`:'これ以上は進化しない'}</small><small>メダル +${Math.round(nkBonus(u)*100)}%</small>`;
  const ws=Object.values(PR.eq).filter(i=>KAZARI[i]);$('kzc').innerHTML=ws.length?ws.map(i=>`<img alt="${KAZARI[i].n}" title="${KAZARI[i].n}" src="${itemIcon(i)}">`).join(''):'<small>つけていない</small>';
  segs();const bk=PR.best[bkey()];$('bestTxt').textContent='5分チャレンジ・50問トライ';
  for(const x of $('modes').children)x.setAttribute('aria-pressed',x.dataset.m===S.mode);
@@ -86,7 +86,7 @@ function pickStage(gr,unit){const L=stages(gr,unit);if(!L.length)return home();s
 function nkEvo(c,have){if(c.n.length<2)return'';const f=have?nkForm(c.id):-1;return`<span class="evo">${c.n.map((n,k)=>nkArt(c.id,k)?`<span class="${k<=f?'on':''}${have?'':' lk'}"><img alt="${have?n:''}" title="${have?n:''}" src="img/${nkKey(c.id,k)}.webp"><i>${k?`Lv.${NK_FORM_LV[c.r][k]}`:'はじめ'}</i></span>`:'').join('<em>▶</em>')}</span>${have?`<small class="evn">${c.n.join(' → ')}</small>`:''}`}
 function nkBtn(c){const id=c.id;if(!nkHave(id))return`<button class="lk" disabled><img alt="" src="img/${nkKey(id,0)}.webp">？？？<small>${c.r==='x'?`Lv.${c.lv}でなかまになる`:`ガチャで出る（${RARE[c.r]}）`}</small>${nkEvo(c,false)}</button>`;
  const x=PR.cx[id]||0,l=nkLv(x),a=nkXpFor(l),b=nkXpFor(l+1),nx=nkNext(id);
- return`<button data-id="${id}" aria-pressed="${id===PR.use}"><img alt="" src="${nkIcon(id,id===PR.use?PR.eq:null)}">${nkName(id)}<small>Lv.${l}${nx?`　Lv.${nx}で進化`:''}<br>メダル +${Math.round(nkBonus(id)*100)}%</small><span class="bar x"><i style="width:${Math.min(100,(x-a)/(b-a)*100)}%"></i></span>${nkEvo(c,true)}</button>`}
+ return`<button data-id="${id}" aria-pressed="${id===PR.use}"><img alt="" src="${nkIcon(id,id===PR.use?PR.eq:null)}">${nkName(id)}<small>Lv.${l}${l>=NK_MAX?'（最大）':''}${nx?`　Lv.${nx}で進化`:''}<br>メダル +${Math.round(nkBonus(id)*100)}%</small><span class="bar x"><i style="width:${Math.min(100,(x-a)/(b-a)*100)}%"></i></span>${nkEvo(c,true)}</button>`}
 function nakama(){return gacha('n')}
 function nakamaOld(){show('pick');const l=lvOf(PR.xp),u=PR.use;$('pickT').textContent=`なかま ${NK_ALL.filter(c=>nkHave(c.id)).length}/${NK_ALL.length}`;
  $('pickN').textContent=`いっしょに戦うなかま：${nkName(u)}（Lv.${nkLv(PR.cx[u])}）。戦ったなかまにも経験値がたまって、レベルが上がると進化するよ。`;$('list1').className='z';
@@ -233,7 +233,7 @@ function finish(clear,quit){stopListen();const g=G;G=null;paused=false;$('pause'
  else if(g.mode==='chal'){const end=g.time<=0,k=g.gr+'-'+g.unit,b=PR.best[k]||0;t=`${ok}問 正解！`;md+=Math.floor(ok/5);
   if(end&&ok>b){PR.best[k]=ok;md+=5;t='自己ベスト更新！';s=`<b>${ok}問</b> 正解${b?`（前は${b}問）`:''}　`}else s=(end?'':'途中でやめたので、ベストには残りません　')+(b?`ベスト ${b}問　`:'');s+=`たおした妖怪 ${g.kills}体　`}
  else t=clear?'練習おわり！':'ここまで！';
- const u=PR.use;md+=g.gmd;const nb=Math.round(md*nkBonus(u));md+=nb;if(g.gok)s+=`ゲリラ成功 ${g.gok}問（メダル+${g.gmd}）　`;if(nb)s+=`なかまボーナス +${nb}まい　`;
+ const u=PR.use;md+=g.gmd;const nb=md>0?Math.max(1,Math.round(md*nkBonus(u))):0;md+=nb;if(g.gok)s+=`ゲリラ成功 ${g.gok}問（メダル+${g.gmd}）　`;if(nb)s+=`なかまボーナス +${nb}まい　`;
  PR.medal+=md;g.gainMd+=md;const cx0=PR.cx[u]||0,f0=nkForm(u),n0=nkName(u);PR.cx[u]=cx0+Math.max(0,PR.xp-g.xp0);const evo=nkForm(u)>f0;if(evo)nkPic(nkKey(u,nkForm(u)));save();const lv1=lvOf(PR.xp),newP=NK_ALL.filter(c=>c.r==='x'&&c.lv>lv0&&c.lv<=lv1);
  show('end');if(clear||g.mode==='chal')SE.clear();if(newP.length||evo)setTimeout(SE.lv,900);
  const HUE=['#ff4f6d','#ffb02e','#ffe14a','#2fd06b','#3fb6ff','#a45cff'];
