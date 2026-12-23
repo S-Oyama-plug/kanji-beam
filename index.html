@@ -8,6 +8,7 @@
 #top{grid-column:1/-1;display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}#top>*{background:var(--dk);border-radius:12px;padding:6px 12px}#top button{border-width:2px;font-size:15px}#net.in{background:#2a9d4e}
 #rank{background:var(--y)!important;color:var(--ink);font:400 20px/1.2 var(--T);display:grid;place-items:center;white-space:nowrap}#xp{flex:1 1 200px;font-size:14px}#xp .bar{margin:5px 0 0}#coin{font-size:22px;display:flex;align-items:center;gap:6px}
 .col{display:grid;gap:8px;align-content:center;z-index:1}.col>span{font-size:13px;background:var(--dk);border-radius:8px;padding:2px 8px;justify-self:start}.col>button{min-height:58px;padding:6px 8px;font-size:15px;transform:skewX(-4deg);box-shadow:0 4px 0 #0006}
+#dmc{background:#fff;color:var(--ink);border:4px solid var(--ink);border-radius:14px;padding:6px 8px;font-size:14px;text-align:center;transform:skewX(-4deg);box-shadow:0 4px 0 #0006}#dmc small{display:block;font-size:12px;line-height:1.5}#dmc b{color:var(--red)}
 #nkc,#kzc{background:#fff;color:var(--ink);font-size:16px}#nkc small,#kzc small{display:block;font-size:12px;font-weight:400}#nkc .bar{display:block;height:8px;background:#0002;margin:4px 0}#mid>div:nth-child(2){width:100%;align-self:stretch}#kzc img{width:44px;height:34px;object-fit:contain;vertical-align:middle}
 #mid{display:grid;grid-template-rows:auto 1fr auto;justify-items:center;text-align:center;min-height:0}
 h1{margin:0;white-space:nowrap;font-size:clamp(30px,5.4vw,62px);line-height:1.02;transform:skewX(-8deg) rotate(-3deg);pointer-events:none;text-align:center}h1 b{font-weight:400;color:var(--y)}
@@ -51,7 +52,7 @@ a{color:inherit}
 </style>
 <main id="home" class="v">
 <div id="top"><div id="rank"></div><div id="xp"><span id="xpt"></span><div class="bar x"><i id="xpb"></i></div></div><div id="coin"></div><button id="qb" hidden>違う端末で開く</button><button id="optb">設定</button><button id="net">学級コードで入る</button></div>
-<div class="col" id="left"><span>いっしょに戦うなかま</span><button id="nkc"></button><span>コスチューム</span><button id="kzc"></button></div>
+<div class="col" id="left"><span>いっしょに戦うなかま</span><button id="nkc"></button><span>コスチューム</span><button id="kzc"></button><span>今日のミッション</span><div id="dmc"></div></div>
 <div id="mid"><h1 class="t">漢字<b>ビーム</b></h1><div></div><div id="low"><div id="who"></div><div id="ptm"></div></div></div>
 <div class="col"><button data-g="g" style="background:#e0457f">ガチャ</button><button data-g="k" style="background:#ff7a1a">コスチューム</button><button data-g="n" style="background:#3569e0">なかま</button></div>
 <div id="bot"><div id="modes"><button data-m="stage" style="--c:#ff7a1a">ステージ<small>妖怪のHPを0にしてクリア</small></button><button data-m="chal" style="--c:#d8264e">チャレンジ<small id="bestTxt">5分で何問読めるか</small></button><button data-m="prac" style="--c:#2a9d4e">練習<small>時間制限なし。じっくり読める</small></button></div>
@@ -142,5 +143,5 @@ a{color:inherit}
 <main id="end" class="v" hidden><div class="in"><h2 id="ttl" class="t"></h2><div id="sum"></div><div id="got"></div>
 <div id="eb"></div><ul id="list"></ul></div></main>
 
-<script src="qrcode.js"></script><script src="kiroku.js?v=3"></script><script src="mondai.js?v=5"></script><script src="mondai2.js?v=5"></script><script src="art.js?v=7"></script><script src="nakama_data.js?v=5"></script><script src="nakama.js?v=8"></script><script src="alog.js?v=1"></script><script src="game.js?v=21"></script>
+<script src="qrcode.js"></script><script src="kiroku.js?v=3"></script><script src="mondai.js?v=5"></script><script src="mondai2.js?v=5"></script><script src="art.js?v=7"></script><script src="nakama_data.js?v=5"></script><script src="nakama.js?v=8"></script><script src="alog.js?v=1"></script><script src="game.js?v=22"></script>
 </body></html>
