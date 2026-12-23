@@ -16,14 +16,13 @@ if(SR)OPT.kb.push(['v','声']);
 const S=Object.assign({gr:'3',unit:0,sp:'12',kb:'r',bd:matchMedia('(pointer:coarse)').matches?'1':'0',snd:'1'},store.get('set',{}));
 if(!S.v2){S.sp='12';S.v2=1} // 速さのはじめの値を「ふつう」にする（前の版で保存した値も一度だけそろえる）
 if(typeof S.snd==='boolean')S.snd=S.snd?'1':'0';if(!['20','12','7'].includes(S.sp))S.sp='12';if(!store.get('set',{}).gr&&/^g[1-6]$/.test(S.lv))S.gr=S.lv[1];if(!/^([1-6]|jh|hd)$/.test(S.gr))S.gr='3';S.unit=+S.unit||0;if(!TANGEN['g'+S.gr]||S.unit>TANGEN['g'+S.gr].length)S.unit=0;if(!SR&&S.kb==='v')S.kb='r';delete S.pl;delete S.lv;
-const PR0={xp:0,medal:0,used:0,clear:{},best:{},pl:0,item:{},eq:{},dup:0,day:'',tm:{},plays:0,kills:0,t:0};
+const PR0={xp:0,medal:0,used:0,clear:{},best:{},pl:0,nk:{},cx:{},use:'',item:{},eq:{},dup:0,day:'',tm:{},plays:0,kills:0,t:0};
 const PR=Object.assign(JSON.parse(JSON.stringify(PR0)),store.get('prog',{}));
 const raw=()=>{store.set('set',S);store.set('prog',PR)},save=()=>{PR.t=Date.now();raw()};
 const wallet=()=>PR.medal-PR.used,GACHA=10,PITY=3;
 const lvOf=xp=>Math.floor(Math.sqrt(xp/50))+1,xpFor=l=>50*(l-1)**2;
-const hasPlane=i=>lvOf(PR.xp)>=PLANES[i].lv;
 const kinds=()=>KAZARI.slice(0,LAST).filter((z,i)=>PR.item[i]).length;
-if(!hasPlane(PR.pl))PR.pl=0;
+if(!PR.use)PR.use='X'+String((PR.pl|0)+1).padStart(2,'0');if(!nkHave(PR.use))PR.use='X01';
 
 /* ---- 問題 ---- */
 // 学年と「最近勉強した単元」までの問題を出す。少なすぎるときは前の学年の問題もまぜる
@@ -57,12 +56,12 @@ for(const k of['gr','sp','kb','bd','snd'])$('s-'+k).onclick=e=>{const b=e.target
 $('unit').onchange=e=>{S.unit=+e.target.value;save();home(true)};
 const bkey=()=>S.gr+'-'+S.unit;
 function home(keep){G=null;paused=false;stopListen();show('home');if(!keep)homeW++;KR.mark();
- const l=lvOf(PR.xp),nx=PLANES.find(p=>p.lv>l),a=xpFor(l),b=xpFor(l+1);
- $('medal').innerHTML=`<i class="md"></i><strong>${wallet()}</strong>まい　<span style="color:#7ad0ff">Lv.<strong>${l}</strong></span><div class="bar x"><i style="width:${Math.min(100,(PR.xp-a)/(b-a)*100)}%"></i></div>${nx?`Lv.${nx.lv}で「${nx.n}」に乗れる`:'飛行機が全部そろった！'}<br>${wallet()>=GACHA?'ガチャを回せるよ！':`あと${GACHA-wallet()}まいでガチャ`}<br><small id="ptm">${KR.timeText()}</small>`;
+ const l=lvOf(PR.xp),nx=NK_ALL.find(c=>c.r==='x'&&c.lv>l),a=xpFor(l),b=xpFor(l+1);
+ $('medal').innerHTML=`<i class="md"></i><strong>${wallet()}</strong>まい　<span style="color:#7ad0ff">Lv.<strong>${l}</strong></span><div class="bar x"><i style="width:${Math.min(100,(PR.xp-a)/(b-a)*100)}%"></i></div>${nx?`Lv.${nx.lv}で「${nx.n[0]}」がなかまになる`:'経験値のなかまが全部そろった！'}<br>${wallet()>=GACHA?'ガチャを回せるよ！':`あと${GACHA-wallet()}まいでガチャ`}<br><small id="ptm">${KR.timeText()}</small>`;
  segs();const bk=PR.best[bkey()];$('bestTxt').textContent=`5分で何問読めるか、自己ベストに挑戦。${bk?`いまのベストは${bk}問。`:''}`;
- $('gaB').textContent=`${kinds()}/${LAST}`;$('plB').textContent=`${PLANES.filter((p,i)=>hasPlane(i)).length}/${PLANES.length}`}
+ $('gaB').textContent=`${kinds()}/${LAST}`;$('plB').textContent=`${NK_ALL.filter(c=>nkHave(c.id)).length}/${NK_ALL.length}`}
 $('cards').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;tone(500,.05);const m=b.dataset.m;
- if(m==='stage')pickStage(S.gr,S.unit);else if(m==='chal')start('chal',{});else if(m==='prac')start('prac',{});else if(m==='gacha')gacha();else if(m==='plane')planes()};
+ if(m==='stage')pickStage(S.gr,S.unit);else if(m==='chal')start('chal',{});else if(m==='prac')start('prac',{});else if(m==='gacha')gacha();else if(m==='plane')nakama()};
 for(const[c,d]of[['l',-1],['r',1]])document.querySelector('.ar.'+c).onclick=()=>{const cards=$('cards'),L=[...cards.children],m=cards.scrollLeft+cards.clientWidth/2,i=L.reduce((a,b,j)=>Math.abs(b.offsetLeft+b.offsetWidth/2-m)<Math.abs(L[a].offsetLeft+L[a].offsetWidth/2-m)?j:a,0),t=L[(i+d+L.length)%L.length];cards.scrollTo({left:t.offsetLeft+t.offsetWidth/2-cards.clientWidth/2,behavior:calm?'auto':'smooth'})};
 
 /* ---- ステージをえらぶ ---- */
@@ -71,25 +70,32 @@ function pickStage(gr,unit){const L=stages(gr,unit);if(!L.length)return home();s
  $('list1').innerHTML=L.map((s,i)=>{const c=PR.clear[gr+'-'+unit+'-'+i]||0;return`<button data-i="${i}" class="${c?'c'+c:''}"><span class="no t">${i+1}</span>${ST[i%5].n}<br><b>${c?'クリア'+c:'まだ'}</b><small>妖怪のHP ${s.length}</small></button>`}).join('');
  $('list1').onclick=e=>{const b=e.target.closest('[data-i]');if(b)start('stage',{gr,unit,stage:+b.dataset.i})}}
 
-/* ---- ひこうき ---- */
-function planes(){show('pick');const l=lvOf(PR.xp);$('pickT').textContent=`ひこうき ${PLANES.filter((p,i)=>hasPlane(i)).length}/${PLANES.length}`;$('pickN').textContent=`いまLv.${l}（経験値${PR.xp}）。読めた言葉の数だけ経験値がたまるよ。`;$('list1').className='z';
- $('list1').innerHTML=PLANES.map((p,i)=>hasPlane(i)?`<button data-i="${i}" aria-pressed="${i===PR.pl}"><img alt="" src="${planeIcon(i,PR.eq)}">${p.n}</button>`:`<button class="lk" disabled><img alt="" src="${planeIcon(i)}">？？？<small>Lv.${p.lv}で乗れる</small></button>`).join('');
- $('list1').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;PR.pl=+b.dataset.i;save();tone(880,.08);planes()}}
+/* ---- なかま ---- */
+function nkBtn(c){const id=c.id;if(!nkHave(id))return`<button class="lk" disabled><img alt="" src="img/${nkKey(id,0)}.webp">？？？<small>${c.r==='x'?`Lv.${c.lv}でなかまになる`:`ガチャで出る（${RARE[c.r]}）`}</small></button>`;
+ const x=PR.cx[id]||0,l=nkLv(x),a=nkXpFor(l),b=nkXpFor(l+1),nx=nkNext(id);
+ return`<button data-id="${id}" aria-pressed="${id===PR.use}"><img alt="" src="${nkIcon(id,id===PR.use?PR.eq:null)}">${nkName(id)}<small>Lv.${l}${nx?`　Lv.${nx}で進化`:''}</small><span class="bar x"><i style="width:${Math.min(100,(x-a)/(b-a)*100)}%"></i></span></button>`}
+function nakama(){show('pick');const l=lvOf(PR.xp),u=PR.use;$('pickT').textContent=`なかま ${NK_ALL.filter(c=>nkHave(c.id)).length}/${NK_ALL.length}`;
+ $('pickN').textContent=`いっしょに戦うなかま：${nkName(u)}（Lv.${nkLv(PR.cx[u])}）。戦ったなかまにも経験値がたまって、レベルが上がると進化するよ。`;$('list1').className='z';
+ $('list1').innerHTML=`<h3>経験値でなかまになる（いまLv.${l}）</h3>`+NK_ALL.filter(c=>c.r==='x').map(nkBtn).join('')+`<h3>ガチャで出るなかま</h3>`+NK_GACHA.map(nkBtn).join('');
+ $('list1').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;PR.use=b.dataset.id;nkPic(nkKey(PR.use,nkForm(PR.use)));save();tone(880,.08);const t=$('pick').scrollTop;nakama();$('pick').scrollTop=t}}
+window.nkLoaded=()=>{if(!$('gacha').hidden)$('gv').innerHTML=`<img alt="いまのなかま" src="${nkIcon(PR.use,PR.eq)}">`};
 
 /* ---- ガチャ ---- */
 const machine=()=>`<svg viewBox="0 0 200 260" aria-hidden="true"><rect x="40" y="150" width="120" height="100" rx="14" fill="#e0457f" stroke="#17131f" stroke-width="6"/><circle cx="100" cy="85" r="75" fill="#bfeaff" stroke="#17131f" stroke-width="6"/>${[[70,70,'#ffe14a'],[115,60,'#ff5a7a'],[90,110,'#2fd06b'],[130,100,'#3fb6ff'],[60,115,'#a45cff'],[100,40,'#ff7a1a']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="17" fill="${c}" stroke="#17131f" stroke-width="4"/>`).join('')}<circle cx="100" cy="195" r="24" fill="#fff" stroke="#17131f" stroke-width="5"/><rect x="88" y="190" width="24" height="10" rx="4" fill="#17131f"/><rect x="72" y="228" width="56" height="14" rx="6" fill="#17131f"/></svg>`;
 let gGot=-1;
-function gacha(){show('gacha');$('gres').hidden=true;const w=wallet();$('gm').innerHTML=machine();$('gv').innerHTML=`<img alt="いまの飛行機" src="${planeIcon(PR.pl,PR.eq)}">`;$('gw').innerHTML=`<i class="md"></i>使えるメダル ${w}まい`;$('gp').disabled=w<GACHA;
- $('gh').textContent=(w<GACHA?`あと${GACHA-w}まいで回せるよ。`:'')+'どの飾りも同じ確率で出る。';$('gn').textContent=`飾り ${kinds()}/${LAST}`;
+function gacha(){show('gacha');$('gres').hidden=true;const w=wallet();$('gm').innerHTML=machine();$('gv').innerHTML=`<img alt="いまのなかま" src="${nkIcon(PR.use,PR.eq)}">`;$('gw').innerHTML=`<i class="md"></i>使えるメダル ${w}まい`;$('gp').disabled=w<GACHA;
+ $('gh').textContent=(w<GACHA?`あと${GACHA-w}まいで回せるよ。`:'')+'飾りか、なかまが出る。レアとSRのなかまは出にくい。同じなかまがまた出ると、そのなかまの経験値が100ふえる。';$('gn').textContent=`飾り ${kinds()}/${LAST}　なかま ${NK_GACHA.filter(c=>nkHave(c.id)).length}/${NK_GACHA.length}`;
  let h='';for(const s of Object.keys(SLOTS)){h+=`<h3>${SLOTS[s]}</h3>`;KAZARI.forEach((z,i)=>{if(z.s!==s)return;const n=PR.item[i]||0;h+=n?`<button data-i="${i}" class="${z.sp?'sp':''}" aria-pressed="${PR.eq[z.s]===i}"><img alt="" src="${itemIcon(i)}">${z.n}${n>1?`<em>×${n}</em>`:''}</button>`:`<button disabled class="${z.sp?'sp':''}"><img alt="" src="${itemIcon(i)}">${z.sp?'全部そろえると…':'？？？'}</button>`})}
  $('glist').innerHTML=h}
 const wear=(i,on)=>{const s=KAZARI[i].s;if(on)PR.eq[s]=i;else delete PR.eq[s];save()};
 $('glist').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i,t=$('gacha').scrollTop;wear(i,PR.eq[KAZARI[i].s]!==i);gacha();$('gacha').scrollTop=t};
-function gshow(i,isNew){gGot=i;const z=KAZARI[i];$('gr1').innerHTML=`<img alt="" src="${itemIcon(i)}">`;$('gr2').textContent=z.n;$('gr3').textContent=(z.sp?'コンプリートおめでとう！ 特別な飾りだ！':isNew?`新しい飾り！（${kinds()}/${LAST}）`:`もう持っているよ（×${PR.item[i]}）`)+`　つける場所：${SLOTS[z.s]}`;$('gwear').hidden=PR.eq[z.s]===i;$('gres').hidden=false;z.sp||isNew?SE.lv():SE.ng()}
-$('gp').onclick=()=>{if(wallet()<GACHA)return;PR.used+=GACHA;const all=[...Array(LAST).keys()],nw=all.filter(i=>!PR.item[i]);
- const i=shuffle(nw.length&&PR.dup>=PITY?nw:all)[0],isNew=!PR.item[i];PR.dup=isNew?0:PR.dup+1;PR.item[i]=(PR.item[i]||0)+1;save();$('gp').disabled=true;$('gm').className='';void $('gm').offsetWidth;$('gm').className='sp';tone(300,.4,'triangle',900,.15);setTimeout(()=>{gacha();gshow(i,isNew)},calm?0:550)};
+function gshow(i,isNew){gGot=i;if(typeof i==='string'){const c=NK[i];$('gr1').innerHTML=`<img alt="" src="${nkIcon(i)}">`;$('gr2').textContent=nkName(i);$('gr3').textContent=(isNew?`新しいなかま！（${RARE[c.r]}）`:`もう持っているよ（×${PR.nk[i]}）　経験値+100`)+(c.n.length>1?`　${c.n.length}段階まで進化する`:'');$('gwear').textContent='いっしょに戦う';$('gwear').hidden=PR.use===i;$('gres').hidden=false;isNew||c.r!=='n'?SE.lv():SE.ng();return}$('gwear').textContent='つける';const z=KAZARI[i];$('gr1').innerHTML=`<img alt="" src="${itemIcon(i)}">`;$('gr2').textContent=z.n;$('gr3').textContent=(z.sp?'コンプリートおめでとう！ 特別な飾りだ！':isNew?`新しい飾り！（${kinds()}/${LAST}）`:`もう持っているよ（×${PR.item[i]}）`)+`　つける場所：${SLOTS[z.s]}`;$('gwear').hidden=PR.eq[z.s]===i;$('gres').hidden=false;z.sp||isNew?SE.lv():SE.ng()}
+$('gp').onclick=()=>{if(wallet()<GACHA)return;PR.used+=GACHA;const all=[...Array(LAST).keys(),...NK_GACHA.map(c=>c.id)],has=k=>typeof k==='number'?PR.item[k]:PR.nk[k],nw=all.filter(k=>!has(k));
+ const L=nw.length&&PR.dup>=PITY?nw:all,wt=k=>typeof k==='number'?1:GW[NK[k].r];let r=Math.random()*L.reduce((a,k)=>a+wt(k),0),i=L[L.length-1];for(const k of L){r-=wt(k);if(r<0){i=k;break}}
+ const isNew=!has(i);PR.dup=isNew?0:PR.dup+1;if(typeof i==='number')PR.item[i]=(PR.item[i]||0)+1;else{PR.nk[i]=(PR.nk[i]||0)+1;if(!isNew)PR.cx[i]=(PR.cx[i]||0)+100;nkPic(nkKey(i,nkForm(i)))}save();$('gp').disabled=true;$('gm').className='';void $('gm').offsetWidth;$('gm').className='sp';tone(300,.4,'triangle',900,.15);setTimeout(()=>{gacha();gshow(i,isNew)},calm?0:550)};
 const gnext=()=>{$('gres').hidden=true;if(kinds()===LAST&&!PR.item[LAST]){PR.item[LAST]=1;save();gacha();gshow(LAST,true)}else gacha()};
-$('gwear').onclick=()=>{wear(gGot,true);gnext()};$('gclose').onclick=gnext;
+const GW={n:1,r:.5,s:.2};
+$('gwear').onclick=()=>{if(typeof gGot==='string'){PR.use=gGot;save()}else wear(gGot,true);gnext()};$('gclose').onclick=gnext;
 
 /* ---- ローマ字 → かな ---- */
 const R={"n'":'ん',xn:'ん','-':'ー',ya:'や',yu:'ゆ',yo:'よ',wa:'わ',wo:'を',wi:'うぃ',we:'うぇ',shi:'し',chi:'ち',tsu:'つ',fu:'ふ',ji:'じ',fa:'ふぁ',fi:'ふぃ',fe:'ふぇ',fo:'ふぉ',va:'ゔぁ',vi:'ゔぃ',vu:'ゔ',ve:'ゔぇ',vo:'ゔぉ',thi:'てぃ',dhi:'でぃ',xtsu:'っ',ltsu:'っ'};
@@ -200,12 +206,12 @@ function finish(clear,quit){stopListen();const g=G;G=null;paused=false;$('pause'
  else if(g.mode==='chal'){const end=g.time<=0,k=g.gr+'-'+g.unit,b=PR.best[k]||0;t=`${ok}問 正解！`;md+=Math.floor(ok/5);
   if(end&&ok>b){PR.best[k]=ok;md+=5;t='自己ベスト更新！';s=`<b>${ok}問</b> 正解${b?`（前は${b}問）`:''}　`}else s=(end?'':'途中でやめたので、ベストには残りません　')+(b?`ベスト ${b}問　`:'');s+=`たおした妖怪 ${g.kills}体　`}
  else t=clear?'練習おわり！':'ここまで！';
- PR.medal+=md;g.gainMd+=md;save();const lv1=lvOf(PR.xp),newP=PLANES.filter(p=>p.lv>lv0&&p.lv<=lv1);
- show('end');if(clear||g.mode==='chal')SE.clear();if(newP.length)setTimeout(SE.lv,900);
+ PR.medal+=md;g.gainMd+=md;const u=PR.use,cx0=PR.cx[u]||0,f0=nkForm(u),n0=nkName(u);PR.cx[u]=cx0+Math.max(0,PR.xp-g.xp0);const evo=nkForm(u)>f0;if(evo)nkPic(nkKey(u,nkForm(u)));save();const lv1=lvOf(PR.xp),newP=NK_ALL.filter(c=>c.r==='x'&&c.lv>lv0&&c.lv<=lv1);
+ show('end');if(clear||g.mode==='chal')SE.clear();if(newP.length||evo)setTimeout(SE.lv,900);
  const HUE=['#ff4f6d','#ffb02e','#ffe14a','#2fd06b','#3fb6ff','#a45cff'];
  $('ttl').innerHTML=clear||g.mode==='chal'?[...t].map((c,i)=>`<span style="color:${HUE[i%6]}">${c}</span>`).join(''):t;
  $('sum').innerHTML=`${s}${g.mode!=='prac'?`とくてん ${g.score}　`:''}<i class="md"></i>+${g.gainMd}${g.daily?'（今日はじめてのボーナス3まいをふくむ）':''}　<span style="color:#7ad0ff">経験値 +${PR.xp-g.xp0}</span>`;
- $('got').innerHTML=(lv1>lv0?`<div><b style="font-size:24px">レベルアップ！ Lv.${lv1}</b></div>`:'')+newP.map(p=>`<div><img alt="" src="${planeIcon(PLANES.indexOf(p))}">新しいひこうき「${p.n}」に乗れる！</div>`).join('')+(g.md0<GACHA&&wallet()>=GACHA?'<div>メダルが10まいたまった！ガチャを回せるよ</div>':'');
+ $('got').innerHTML=(lv1>lv0?`<div><b style="font-size:24px">レベルアップ！ Lv.${lv1}</b></div>`:'')+(evo?`<div><img alt="" src="img/${nkKey(u,nkForm(u))}.webp"><b>「${n0}」が「${nkName(u)}」に進化した！</b></div>`:nkLv(PR.cx[u])>nkLv(cx0)?`<div>${nkName(u)} Lv.${nkLv(PR.cx[u])} になった！${nkNext(u)?`（Lv.${nkNext(u)}で進化）`:''}</div>`:'')+newP.map(c=>`<div><img alt="" src="img/${nkKey(c.id,0)}.webp">新しいなかま「${c.n[0]}」！</div>`).join('')+(g.md0<GACHA&&wallet()>=GACHA?'<div>メダルが10まいたまった！ガチャを回せるよ</div>':'');
  afterPlay(g,clear);
  const ng=d=>!d.ok||d.miss||d.hint,seen=new Map();for(const d of g.done)if(!seen.has(d.w)||ng(d))seen.set(d.w,d);const L=[...seen.values()].sort((a,b)=>!!ng(b)-!!ng(a)),Wr=L.filter(ng);
  const B=[];if(g.mode==='stage'&&clear&&g.stage+1<stages(g.gr,g.unit).length)B.push(['次のステージ',()=>start('stage',{gr:g.gr,unit:g.unit,stage:g.stage+1}),1]);
@@ -230,7 +236,7 @@ function ypos(SH){const s=Math.min(W,SH)*.11,by=SH*.17,top=-s*1.8;let x=W/2,y=by
 function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-prev)/1000||0);prev=now;if(paused)dt=0;T+=dt;
  const inGame=G&&!$('game').hidden,SH=inGame?$('stage').clientHeight:H;
  g.save();if(inGame&&G.hurt&&G.t<.35&&!calm)g.translate(rnd(10)-5,rnd(10)-5);bg(inGame?G.world:homeW%5,dt);
- if(!inGame){const u=Math.min(W,H)*.1;g.save();g.translate(W*.86,H*.36+Math.sin(T*2)*8);g.scale(u,u);MON[ST[homeW%5].m]();g.restore();if(!$('home').hidden)plane(W*.14,H*.72,Math.min(W,H)*.09,PR.pl,PR.eq)}
+ if(!inGame){const u=Math.min(W,H)*.1;g.save();g.translate(W*.86,H*.36+Math.sin(T*2)*8);g.scale(u,u);MON[ST[homeW%5].m]();g.restore();if(!$('home').hidden)nkDraw(W*.14,H*.72,Math.min(W,H)*.09,PR.use,PR.eq)}
  else step(dt,SH);
  drawParts(dt);if(inGame&&G&&G.hurt&&G.t<.3){g.fillStyle='rgba(255,30,60,'+(.45*(1-G.t/.3))+')';g.fillRect(0,0,W,H)}g.restore()}
 function step(dt,SH){G.t+=dt;if(G.ph==='play'&&dt)KR.tick(dt);if(G.mt>0){G.mt-=dt;if(G.mt<=0)say('')}if(G.pt>0){G.pt-=dt;if(G.pt<=0)$('pop').innerHTML=''}if(G.yh>0)G.yh-=dt;
@@ -246,15 +252,19 @@ function step(dt,SH){G.t+=dt;if(G.ph==='play'&&dt)KR.tick(dt);if(G.mt>0){G.mt-=d
  if(m.vis){g.save();g.translate(m.x,m.y);g.rotate(yr);g.scale(m.s*ys,m.s*ys);if(G.ph==='ko'&&G.t>.35&&(0|G.t*16)%2)g.globalAlpha=.5;MON[ST[G.world].m]();g.restore()}
  if(G.ph==='ko'&&G.t>2.6){if(G.mode==='chal'){G.world=(G.world+1)%5;return intro()}return finish(true)}
  // 問題はいつも画面の真ん中。妖怪の口からビームで吐き出される
- const c=$('card');c.style.fontSize=Math.min(SH*.075,46,Math.max(20,W*.045))+'px';const ch=c.offsetHeight,cw=c.offsetWidth,tx=W/2,ty=Math.max(60+ch/2,(56+(py-ps*1.1))/2);
+ const c=$('card');c.style.fontSize=Math.min(SH*.075,46,Math.max(20,W*.045))+'px';const ch=c.offsetHeight,cw=c.offsetWidth,tx=W/2,ty=Math.max(60+ch/2,(56+(py-ps*1.9))/2);
  if(G.cur&&(G.ph==='play'||G.ph==='hit')){const k=G.ph==='hit'?1:G.t<.45?0:.3+.7*ease((G.t-.45)/.15);
   if(G.ph==='play'&&G.t>.25&&G.t<.75&&!calm){const a=G.t<.45?1:1-(G.t-.45)/.3,f=ease((G.t-.25)/.2),ex=m.x+(tx-m.x)*f,ey=mouth+(ty-mouth)*f,mw=m.s*.3,tw=Math.max(mw,Math.min(cw*.4,110)*k);g.save();g.globalAlpha=a;P(YB[G.world],[m.x-mw,mouth],[ex-tw,ey],[ex+tw,ey],[m.x+mw,mouth]);P('#fff',[m.x-mw*.35,mouth],[ex-tw*.3,ey],[ex+tw*.3,ey],[m.x+mw*.35,mouth]);E('#fff',m.x,mouth,mw*1.1,mw*.6);g.restore()}
   c.style.transform=`translate(${tx}px,${ty}px) translate(-50%,-50%) scale(${k})`;
+  const bd=$('band');bd.style.top=Math.round(ty+ch/2+12)+'px';bd.style.bottom='auto';bd.style.opacity=G.ph==='hit'&&G.t<.3?0:1;
   c.style.opacity=k<=0?0:G.lim&&G.ph==='play'?(G.p<.5?1:Math.max(0,1-(G.p-.5)/.5)):1;c.querySelector('#ctime i').style.transform=`scaleX(${G.lim?1-G.p:1})`;$('ctime').hidden=!G.lim}
- // 飛行機
+ // なかま
  const want=G.ph==='play'||G.ph==='hit'?tx:W/2;px=px||W/2;px+=(want-px)*Math.min(1,dt*5);
- if(beam){beam.t+=dt;const f=beam.t/.32;if(f<1){const[c1,c2]=beamCol(PR.eq),hit=!beam.miss,bx=beam.miss?tx+beam.s*W*.3:tx,by=beam.miss?SH*.05:ty,w=ps*.5*(1-f)+2,sy=py-ps*.6;P(c1,[px-w,sy],[bx-w*.5,by],[bx+w*.5,by],[px+w,sy]);P(c2,[px-w*.4,sy],[bx-w*.2,by],[bx+w*.2,by],[px+w*.4,sy])}else beam=null}
- plane(px,py,ps,PR.pl,PR.eq);
+ const bf=beam?beam.t/.32:1,nb=nkDraw(px,py,ps,PR.use,PR.eq,{fire:bf<1?1-bf:0});
+ if(beam){beam.t+=dt;const f=beam.t/.32;if(f<1){const[c1,c2]=beamCol(PR.eq),ev=1+.4*nb.f,bx=beam.miss?tx+beam.s*W*.3:tx,by=beam.miss?SH*.05:ty,w=(ps*.4*(1-f)+2)*ev,mx=nb.mx,my=nb.my;
+  if(nb.f>1){g.save();g.globalAlpha=.35*(1-f);P('#fff',[mx-w*1.8,my],[bx-w*1.2,by],[bx+w*1.2,by],[mx+w*1.8,my]);g.restore()}
+  P(c1,[mx-w,my],[bx-w*.5,by],[bx+w*.5,by],[mx+w,my]);P(c2,[mx-w*.4,my],[bx-w*.2,by],[bx+w*.2,by],[mx+w*.4,my]);
+  if(nb.f)for(let k=0;k<3+nb.f*2;k++){const q=(k/(3+nb.f*2)+f*1.5)%1;star(k%2?'#fff':c1,mx+(bx-mx)*q+Math.sin(k*2.3+T*9)*w,my+(by-my)*q,ps*.12,0)}}else beam=null}
  if(G.ph==='hit'){if(!G.boom&&G.t>.14){G.boom=1;burst(tx,ty,50,1,['#fff','#ffe14a',INK,'#ff8fa8']);c.hidden=true}
   if(G.boom===1&&G.t>.3){G.boom=2;G.hp--;tone(120,.25,'square',60,.12);hud();$('yhp').classList.remove('dm');void $('yhp').offsetWidth;$('yhp').classList.add('dm')}
   if(G.t>(G.mode==='prac'?2.2:1.5)){$('band').textContent='';nextQ()}}}

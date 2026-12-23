@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>漢字ビーム</title>
-<meta name="claude:search" content="妖怪がビームのように吐き出す漢字の問題文を読み、【】の言葉の読みを入力して、飛行機のビームで撃ち返す漢字読みシューティングゲーム。正しく読むたびに妖怪のHPが減り、0でたおせる。問題は光村図書の小1〜小6の単元順で、最近勉強した単元を選ぶと習っていない漢字は出ない。中学と難読の言葉もある。ステージ、5分のチャレンジ、時間制限なしの練習。答えるたびに言葉の意味が出る。経験値で飛行機が増え、メダルで飾りのガチャが回せる。ローマ字、かな、声、画面の五十音で答えられる。学級コードを入れて、記録とプレイ時間をまとめて先生に送れる。パスキーで、ほかの端末でも続きから遊べる。">
+<meta name="claude:search" content="妖怪がビームのように吐き出す漢字の問題文を読み、【】の言葉の読みを入力して、なかまモンスターが口からビームを出して撃ち返す漢字読みシューティングゲーム。正しく読むたびに妖怪のHPが減り、0でたおせる。問題は光村図書の小1〜小6の単元順で、最近勉強した単元を選ぶと習っていない漢字は出ない。中学と難読の言葉もある。ステージ、5分のチャレンジ、時間制限なしの練習。答えるたびに言葉の意味が出る。経験値で飛行機が増え、メダルで飾りのガチャが回せる。ローマ字、かな、声、画面の五十音で答えられる。学級コードを入れて、記録とプレイ時間をまとめて先生に送れる。パスキーで、ほかの端末でも続きから遊べる。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Klee+One:wght@600&display=swap">
 <style>
 :root{color-scheme:light;--ink:#17131f;--y:#ffe14a;--red:#ff3b30;--dk:#17131fd9;--T:"Dela Gothic One","Hiragino Sans","BIZ UDPGothic",sans-serif;--K:"Klee One","UD Digi Kyokasho N-R","UD デジタル 教科書体 NK-R","Hiragino Sans",serif}
@@ -49,8 +49,8 @@ h1{margin:0;font-size:clamp(38px,8vw,84px);line-height:1;transform:skewX(-8deg) 
 <button data-m="stage" style="--c:#ff7a1a"><span class="b t">10</span><span class="n t">ステージ</span><span class="d">妖怪が吐き出す問題を読んで、HPを0にすればクリア。1回もまちがえないとクリア2。</span></button>
 <button data-m="chal" style="--c:#d8264e"><span class="b t">5:00</span><span class="n t">チャレンジ</span><span class="d" id="bestTxt"></span></button>
 <button data-m="prac" style="--c:#2a9d4e"><span class="b t">∞</span><span class="n t">練習</span><span class="d">時間制限なし。問題は消えないので、じっくり読める。</span></button>
-<button data-m="gacha" style="--c:#e0457f"><span class="b t" id="gaB"></span><span class="n t">ガチャ</span><span class="d">メダル10まいで1回。飛行機につける飾りが出る。</span></button>
-<button data-m="plane" style="--c:#3569e0"><span class="b t" id="plB"></span><span class="n t">ひこうき</span><span class="d">経験値がたまると、新しい飛行機に乗れる。</span></button></div><button class="ar r" aria-label="次のモード">▶</button></div>
+<button data-m="gacha" style="--c:#e0457f"><span class="b t" id="gaB"></span><span class="n t">ガチャ</span><span class="d">メダル10まいで1回。飾りやなかまが出る。</span></button>
+<button data-m="plane" style="--c:#3569e0"><span class="b t" id="plB"></span><span class="n t">なかま</span><span class="d">経験値でなかまがふえる。戦ったなかまは育って進化する。</span></button></div><button class="ar r" aria-label="次のモード">▶</button></div>
 <div id="set"><fieldset><legend>学年</legend><div class="seg" id="s-gr"></div></fieldset>
 <div class="u" id="unitbox"><label for="unit">最近勉強した単元（えらばなくてもOK）</label><select id="unit"></select><span id="pn"></span></div>
 <fieldset><legend>速さ</legend><div class="seg" id="s-sp"></div></fieldset>
@@ -67,7 +67,7 @@ h1{margin:0;font-size:clamp(38px,8vw,84px);line-height:1;transform:skewX(-8deg) 
 #list1{display:grid;gap:12px;margin:14px 0}#list1.s{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}#list1.z{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 #list1 button{background:var(--dk);padding:8px;line-height:1.3;min-height:112px}#list1 .no{font-size:42px;display:block;line-height:1.1}#list1 b{display:inline-block;border-radius:99px;padding:1px 12px;font-size:16px;background:#fff3;margin-top:4px}#list1 small{font-size:13px;display:block;font-weight:400;margin-top:3px}
 #list1 .c1{border-color:var(--y)}#list1 .c1 b{background:var(--y);color:var(--ink)}#list1 .c2{border-color:var(--y);background:linear-gradient(120deg,#d8264ed9,#f79a1cd9,#1fbf8ad9,#2a6fe0d9)}#list1 .c2 b{background:#fff;color:var(--red)}
-#list1.z button{background:#fff;color:var(--ink)}#list1 img{width:120px;height:100px;display:block;margin:auto;object-fit:contain}#list1.z button[aria-pressed=true]{background:var(--y);border-color:var(--red)}#list1.z .lk{background:#fffb}#list1 .lk img{filter:brightness(0);opacity:.55}
+#list1.z button{background:#fff;color:var(--ink)}#list1 img{width:120px;height:100px;display:block;margin:auto;object-fit:contain}#list1.z button[aria-pressed=true]{background:var(--y);border-color:var(--red)}#list1.z .lk{background:#fffb}#list1 .lk img{filter:brightness(0);opacity:.55}#list1 h3{grid-column:1/-1;margin:10px 0 0}#list1 .bar{display:block;margin:4px auto 0;max-width:110px;background:#0002}
 #pickN{display:inline-block;background:var(--dk);border-radius:10px;padding:4px 14px}#pickN:empty{display:none}
 .sheet{background:#fff;color:var(--ink);border-radius:18px;padding:18px;max-width:760px;margin:20px auto}.sheet h2{font:400 30px/1.2 var(--T);margin:0 0 8px}
 .sheet textarea{width:100%;height:240px;font:500 17px/1.6 inherit;font-family:inherit;border:3px solid var(--ink);border-radius:10px;padding:10px;color:var(--ink);background:#fff;-webkit-user-select:text;user-select:text}
@@ -135,5 +135,5 @@ h1{margin:0;font-size:clamp(38px,8vw,84px);line-height:1;transform:skewX(-8deg) 
 <main id="end" class="v" hidden><div class="in"><h2 id="ttl" class="t"></h2><div id="sum"></div><div id="got"></div>
 <div id="eb"></div><ul id="list"></ul></div></main>
 
-<script src="qrcode.js"></script><script src="kiroku.js?v=1"></script><script src="mondai.js?v=5"></script><script src="mondai2.js?v=5"></script><script src="art.js?v=5"></script><script src="game.js?v=11"></script>
+<script src="qrcode.js"></script><script src="kiroku.js?v=1"></script><script src="mondai.js?v=5"></script><script src="mondai2.js?v=5"></script><script src="art.js?v=6"></script><script src="nakama_data.js?v=1"></script><script src="nakama.js?v=1"></script><script src="game.js?v=12"></script>
 </body></html>

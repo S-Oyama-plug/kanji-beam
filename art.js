@@ -1,4 +1,4 @@
-// 絵：背景・妖怪・飛行機・飾り。すべてキャンバスに描く
+// 絵：背景・妖怪・飾り（なかまの絵は nakama.js）。すべてキャンバスに描く
 const cv=document.getElementById('cv');let g=cv.getContext('2d'),W=1,H=1,T=0,parts=[];
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const rnd=n=>Math.random()*n,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -15,31 +15,6 @@ const heart=(c,x,y,r,line=.04)=>{g.beginPath();g.moveTo(x,y+r*.9);g.bezierCurveT
 const flower=(c,x,y,r,line=.03)=>{for(let i=0;i<5;i++){const a=i*Math.PI*2/5-Math.PI/2;E(c,x+Math.cos(a)*r*.55,y+Math.sin(a)*r*.55,r*.42,r*.42,line)}E('#ffd83d',x,y,r*.3,r*.3,line)};
 const eye=(x,y,r,px=0)=>{const bl=(T%3.4)<.12;if(bl){Q(INK,.06,x-r,y,x,y+.05,x+r,y);return}E('#fff',x,y,r,r,.05);E(INK,x+px,y+r*.15,r*.45);E('#fff',x+px-r*.15,y-r*.05,r*.15)};
 
-/* ---- 飛行機（うしろから見た形。上が前） h:頭の飾りの位置 w:つばさの先の位置 ---- */
-const PLANES=[
-{n:'おりづる',lv:1,c:'#ff5a7a',h:[0,-1.05],w:[1.3,-.6],d(c){const f=calm?0:Math.sin(T*5)*.12;
- for(const d of[-1,1]){O('#fff',[d*.1,-.3],[d*1.35,-.7-f],[d*.75,.12],[d*.1,.35]);P(d<0?'#e7dcec':'#d9c8e2',[d*.1,.02],[d*1.25,-.62-f],[d*.75,.1],[d*.1,.33])}
- O('#fff',[-.1,.3],[.1,.3],[0,.95]);O(c,[0,-.42],[.3,.08],[0,.5],[-.3,.08]);P('rgba(52,18,61,.2)',[0,-.42],[.3,.08],[0,.5]);O('#fff',[-.08,-.3],[.08,-.3],[.03,-1],[-.03,-1]);O(c,[-.05,-.98],[.07,-.98],[.2,-.74])}},
-{n:'紙ひこうき',lv:2,c:'#2f8fff',h:[0,-.95],w:[1.25,.4],d(c){O('#fff',[0,-1],[1.3,.45],[.05,.2]);O('#e9f0ff',[0,-1],[-1.3,.45],[-.05,.2]);O(c,[0,-1],[.13,.55],[0,.78],[-.13,.55]);Q('#bcd0f5',.03,0,-.9,.5,-.1,1.1,.38)}},
-{n:'プロペラ機',lv:3,c:'#ffb400',h:[0,-.55],w:[1.3,-.08],d(c){R2('#fff',-1.35,-.22,2.7,.3,.14);R2(c,-1.35,-.22,.4,.3,.12);R2(c,.95,-.22,.4,.3,.12);
- R2('#fff',-.5,.58,1,.18,.08);P(c,[-.06,.4],[.06,.4],[.04,.95],[-.04,.95]);g.lineWidth=.05;g.stroke();E(c,0,0,.25,.82,.05);E('#9fe3ff',0,-.32,.13,.2,.05);
- E(INK,0,-.84,.07);const s=calm?.6:Math.abs(Math.cos(T*31));g.save();g.globalAlpha=.75;E('#ccc6d6',0,-.86,.6*s+.08,.08);g.restore()}},
-{n:'ジェット機',lv:5,c:'#e5285e',h:[0,-.75],w:[1.3,.3],d(c){const fl=calm?.5:Math.random();for(const s of[-1,1]){P('#ffb02e',[s*.28-.07,.75],[s*.28+.07,.75],[s*.28,1+fl*.35]);P('#fff3a0',[s*.28-.04,.75],[s*.28+.04,.75],[s*.28,.9+fl*.2])}
- O('#f4f2f8',[0,-.2],[1.35,.28],[1.35,.42],[0,.2],[-1.35,.42],[-1.35,.28]);O(c,[1.05,.22],[1.35,.28],[1.35,.42],[1.05,.36]);O(c,[-1.05,.22],[-1.35,.28],[-1.35,.42],[-1.05,.36]);
- O('#f4f2f8',[0,.45],[.5,.72],[.5,.82],[0,.7],[-.5,.82],[-.5,.72]);for(const s of[-1,1])E('#6d6a78',s*.28,.6,.1,.16,.05);
- E('#fff',0,0,.2,.9,.05);O(c,[-.12,.35],[.12,.35],[.03,.95],[-.03,.95]);E('#5cc8ff',0,-.5,.1,.22,.04)}},
-{n:'ヘリコプター',lv:7,c:'#29b36b',h:[0,-.55],w:[1.2,-.1],d(c){P(c,[-.05,.3],[.05,.3],[.04,1.1],[-.04,1.1]);g.lineWidth=.05;g.strokeStyle=INK;g.stroke();R2(c,-.3,.98,.6,.12,.05);
- R2(INK,-.55,.35,.1,.12,.03,0);R2(INK,.45,.35,.1,.12,.03,0);R2('#c9c4d3',-.7,.45,1.4,.07,.03);E(c,0,0,.55,.5,.06);E('#9fe3ff',0,-.15,.38,.25,.05);
- E(INK,0,-.12,.06);const a=calm?.4:T*22;g.save();g.translate(0,-.12);for(const r of[a,a+Math.PI/2]){g.save();g.rotate(r);R2('#4a4458',-1.35,-.04,2.7,.08,.04,0);g.restore()}g.restore()}},
-{n:'気球',lv:10,c:'#a45cff',h:[0,-1.25],w:[.8,-.45],d(c){const y=calm?0:Math.sin(T*2)*.04;g.save();g.translate(0,y);for(const s of[-1,1])Q(INK,.03,s*.42,.2,s*.3,.5,s*.2,.72);
- R2('#b87333',-.24,.7,.48,.3,.06);g.save();E(null,0,-.45,.82,.85);g.clip();E(c,0,-.45,.82,.85);for(const x of[-.55,0,.55])E('#ffd83d',x,-.45,.13,.9);g.restore();E(null,0,-.45,.82,.85,.06);P(c,[-.45,.25],[.45,.25],[.22,.48],[-.22,.48]);g.lineWidth=.05;g.stroke();g.restore()}},
-{n:'UFO',lv:13,c:'#7ad0ff',h:[0,-.75],w:[1.25,.05],d(c){if(!calm){g.save();g.globalAlpha=.25+.15*Math.sin(T*6);P('#fff7a8',[-.4,.25],[.4,.25],[.8,1.2],[-.8,1.2]);g.restore()}
- E(c,0,-.2,.45,.5,.06);E('#fff',-.15,-.4,.1,.15);E('#b9bcc9',0,.05,1.3,.32,.06);E('#8c8fa0',0,.12,1.05,.16);for(let i=0;i<5;i++)E((0|T*4+i)%2?'#ffe14a':'#ff5a7a',-.8+i*.4,.05,.09,.07,.03)}},
-{n:'ロケット',lv:16,c:'#ff7a1a',h:[0,-1.25],w:[.62,.62],d(c){const fl=calm?.5:Math.random();P('#ffb02e',[-.22,.75],[.22,.75],[0,1.25+fl*.4]);P('#fff3a0',[-.12,.75],[.12,.75],[0,1+fl*.2]);
- for(const s of[-1,1])O(c,[s*.25,.2],[s*.62,.62],[s*.62,.82],[s*.25,.68]);g.beginPath();g.moveTo(0,-1.2);g.bezierCurveTo(.5,-.7,.38,.5,.28,.75);g.lineTo(-.28,.75);g.bezierCurveTo(-.38,.5,-.5,-.7,0,-1.2);g.fillStyle='#fff';g.fill();g.lineWidth=.05;g.strokeStyle=INK;g.stroke();
- g.save();g.clip();g.fillStyle=c;g.fillRect(-1,-1.3,2,.42);g.restore();E('#5cc8ff',0,-.25,.17,.17,.05);E('#fff',-.05,-.3,.05)}}];
-
-/* ---- 飾り（ガチャ）。s:つける場所 hat=頭 wing=つばさの先 trail=うしろの光 beam=ビームの色。最後はコンプリートのごほうび ---- */
 const KAZARI=[
 {n:'赤いリボン',s:'hat',d(){P('#ff4f6d',[0,0],[-.4,-.22],[-.4,.2]);g.lineWidth=.04;g.strokeStyle=INK;g.stroke();P('#ff4f6d',[0,0],[.4,-.22],[.4,.2]);g.stroke();E('#ff8fa3',0,0,.1,.12,.04)}},
 {n:'王かん',s:'hat',d(){O('#ffd83d',[-.35,.1],[-.38,-.3],[-.18,-.08],[0,-.38],[.18,-.08],[.38,-.3],[.35,.1]);E('#ff3b6b',0,-.02,.06);E('#3fb6ff',-.2,0,.05);E('#3fb6ff',.2,0,.05)}},
@@ -68,20 +43,9 @@ const KAZARI=[
 {n:'金のオーラ',s:'aura',sp:1}];
 const LAST=KAZARI.length-1,SLOTS={hat:'あたま',wing:'つばさ',trail:'うしろの光',beam:'ビームの色',aura:'とくべつ'};
 const beamCol=eq=>{const i=eq&&eq.beam;const z=i!=null&&KAZARI[i];if(!z)return['#ffd83d','#fff'];if(z.c==='rainbow'){const h=(T*300)%360;return[`hsl(${h},95%,60%)`,'#fff']}return z.c};
-/* 飛行機を描く。x,y は画面の位置、s は大きさ、eq はつけている飾り */
-const trail=[];
-function plane(x,y,s,pi,eq,moving=true){const pl=PLANES[pi]||PLANES[0];g.save();g.translate(x,y+(calm?0:Math.sin(T*3)*s*.06));g.scale(s,s);
- const tz=eq&&eq.trail!=null&&KAZARI[eq.trail];
- if(tz){const n=7;for(let i=0;i<n;i++){const k=1-i/n,ph=calm?0:(T*2.2)%1,yy=.9+(i+ph)*.32;g.save();g.translate(Math.sin(i*1.7+T*3)*.12,yy);g.globalAlpha=k*.9;tz.p(i,k);g.restore()}}
- if(eq&&eq.aura!=null){g.save();g.globalAlpha=.35+.15*Math.sin(T*4);const gr=g.createRadialGradient(0,0,.2,0,0,1.6);gr.addColorStop(0,'#fff6a0');gr.addColorStop(1,'rgba(255,214,0,0)');g.fillStyle=gr;g.fillRect(-1.8,-1.8,3.6,3.6);g.restore();for(let i=0;i<6;i++){const a=T*1.5+i*Math.PI/3;star('#ffe14a',Math.cos(a)*1.4,Math.sin(a)*1.1,.1,0)}}
- pl.d(pl.c);
- const wz=eq&&eq.wing!=null&&KAZARI[eq.wing];if(wz)for(const sd of[-1,1]){g.save();g.translate(pl.w[0]*sd,pl.w[1]);wz.d();g.restore()}
- const hz=eq&&eq.hat!=null&&KAZARI[eq.hat];if(hz){g.save();g.translate(pl.h[0],pl.h[1]);hz.d();g.restore()}
- g.restore()}
 /* 小さな絵（一覧用）を画像にする */
 const ICON=new Map();
 function icon(key,w,h,draw){const k=key+'|'+w+'x'+h;if(ICON.has(k))return ICON.get(k);const c=document.createElement('canvas');c.width=w*2;c.height=h*2;const old=g,oT=T;g=c.getContext('2d');T=0;g.scale(2,2);draw(w,h);g=old;T=oT;const u=c.toDataURL();ICON.set(k,u);return u}
-const planeIcon=(pi,eq)=>icon('p'+pi+JSON.stringify(eq||{}),150,130,(w,h)=>plane(w/2,h*.52,h*.36,pi,eq,false));
 function itemIcon(i){const z=KAZARI[i];return icon('k'+i,120,90,(w,h)=>{g.save();g.translate(w/2,h/2);
  if(z.s==='beam'){const rb=z.c==='rainbow';let col=rb?g.createLinearGradient(0,-35,0,30):z.c[0];if(rb)['#ff4f6d','#ffb02e','#ffe14a','#2fd06b','#3fb6ff'].forEach((c,j)=>col.addColorStop(j/4,c));P(col,[-10,30],[-4,-35],[4,-35],[10,30]);P(rb?'#fff':z.c[1],[-4,30],[-1.5,-35],[1.5,-35],[4,30]);E(rb?'#ffe14a':z.c[0],0,-35,9,9)}
  else if(z.s==='trail'){g.scale(30,30);for(let j=0;j<4;j++){g.save();g.translate(-1.1+j*.75,Math.sin(j)*.2);z.p(j,1-j/5);g.restore()}}

@@ -1,0 +1,34 @@
+// なかまモンスター：絵の読みこみ、レベルと進化、描きかた（art.js のあとに読む）
+const NK=Object.fromEntries(NAKAMA.map(c=>[c.id,c]));
+const NK_FORM_LV=[1,10,20],RARE={x:'経験値のなかま',n:'ノーマル',r:'レア',s:'SR'};
+const nkKey=(id,f)=>NK[id].n.length>1?`${id}-${f+1}`:id;
+const nkArt=(id,f=0)=>!!NK_POS[nkKey(id,f)];
+const NK_ALL=NAKAMA.filter(c=>nkArt(c.id)),NK_GACHA=NK_ALL.filter(c=>c.r!=='x');
+const nkLv=x=>Math.floor(Math.sqrt((x||0)/20))+1,nkXpFor=l=>20*(l-1)**2;
+// いまの姿（0から）。レベルが足りて、絵ができている段階まで
+function nkForm(id){const c=NK[id],l=nkLv(PR.cx[id]);let f=0;for(let k=1;k<c.n.length;k++)if(l>=NK_FORM_LV[k]&&nkArt(id,k))f=k;return f}
+const nkName=id=>NK[id].n[nkForm(id)];
+const nkHave=id=>{const c=NK[id];return c&&nkArt(id)&&(c.r==='x'?lvOf(PR.xp)>=c.lv:(PR.nk[id]||0)>0)};
+// 次の進化のレベル（ないときは0）
+const nkNext=id=>{const f=nkForm(id),c=NK[id];return f+1<c.n.length&&nkArt(id,f+1)?NK_FORM_LV[f+1]:0};
+const IMG={};
+function nkPic(key){let im=IMG[key];if(!im){im=IMG[key]=new Image();im.onload=()=>{try{const c=document.createElement('canvas'),w=c.width=im.naturalWidth,h=c.height=im.naturalHeight,x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,w,h).data,p=NK_POS[key],y0=Math.round(p[2]*h),y1=Math.min(h,y0+Math.round(h*.1));let s=0,n=0;for(let y=y0;y<y1;y++)for(let i=0;i<w;i++)if(d[(y*w+i)*4+3]>128){s+=i;n++}im.hx=n?s/n/w:.5}catch{im.hx=.5}if(window.nkLoaded)nkLoaded()};im.src='img/'+key+'.webp'}return im}
+// 絵の置き場所。x,y は真ん中、s は大きさの目安（絵の高さは s の3倍）
+function nkBox(x,y,s,id,still){const f=nkForm(id),key=nkKey(id,f),p=NK_POS[key],bob=calm||still?0:Math.sin(T*3)*s*.06;
+ let h=s*3,w=h*p[3]/p[4];if(w>s*3.4){w=s*3.4;h=w*p[4]/p[3]}
+ const L=x-w/2,Tp=y+s*1.15-h+bob;return{f,key,p,L,Tp,w,h,bob,mx:L+p[0]*w,my:Tp+p[1]*h}}
+// なかまを描く。fire は口の光（0〜1）。口の位置を返す
+function nkDraw(x,y,s,id,eq,o={}){if(!NK[id]||!nkArt(id))id='X01';const b=nkBox(x,y,s,id,o.still),im=nkPic(b.key);
+ g.save();g.translate(x,y+b.bob);g.scale(s,s);
+ const tz=eq&&eq.trail!=null&&KAZARI[eq.trail];
+ if(tz){const n=7;for(let i=0;i<n;i++){const k=1-i/n,ph=calm?0:(T*2.2)%1,yy=.9+(i+ph)*.32;g.save();g.translate(Math.sin(i*1.7+T*3)*.12,yy);g.globalAlpha=k*.9;tz.p(i,k);g.restore()}}
+ if(eq&&eq.aura!=null){g.save();g.globalAlpha=.35+.15*Math.sin(T*4);const gr=g.createRadialGradient(0,0,.2,0,0,1.6);gr.addColorStop(0,'#fff6a0');gr.addColorStop(1,'rgba(255,214,0,0)');g.fillStyle=gr;g.fillRect(-1.8,-1.8,3.6,3.6);g.restore();for(let i=0;i<6;i++){const a=T*1.5+i*Math.PI/3;star('#ffe14a',Math.cos(a)*1.4,Math.sin(a)*1.1,.1,0)}}
+ g.restore();
+ if(b.f&&!o.still){g.save();g.globalAlpha=.25+.1*Math.sin(T*5);const r=s*(1.2+.3*b.f),gr=g.createRadialGradient(x,b.Tp+b.h*.55,0,x,b.Tp+b.h*.55,r);gr.addColorStop(0,b.f>1?'#ffe9ff':'#e6fbff');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(x-r,b.Tp+b.h*.55-r,r*2,r*2);g.restore()}
+ if(im.complete&&im.naturalWidth)g.drawImage(im,b.L,b.Tp,b.w,b.h);else E('#fff8',x,b.Tp+b.h*.6,b.w*.3,b.h*.35);
+ const wz=eq&&eq.wing!=null&&KAZARI[eq.wing];if(wz)for(const sd of[-1,1]){g.save();g.translate(x+sd*b.w*.5,b.Tp+b.h*.45);g.scale(s,s);wz.d();g.restore()}
+ const hz=eq&&eq.hat!=null&&KAZARI[eq.hat];if(hz){g.save();g.translate(b.L+(im.hx||.5)*b.w,b.Tp+b.p[2]*b.h+s*.12);g.scale(s,s);hz.d();g.restore()}
+ if(o.fire>0){const[c1]=beamCol(eq),r=s*(.3+.12*b.f)*o.fire;g.save();g.globalAlpha=.8*o.fire;E(c1,b.mx,b.my,r,r);g.globalAlpha=o.fire;E('#fff',b.mx,b.my,r*.5,r*.5);g.restore()}
+ return b}
+// 一覧用の小さな絵。絵がまだ読めていなければ絵のファイルをそのまま使う
+function nkIcon(id,eq){const k=nkKey(id,nkForm(id)),im=nkPic(k);if(!im.complete||!im.naturalWidth)return'img/'+k+'.webp';return icon('n'+k+JSON.stringify(eq||{}),150,130,(w,h)=>nkDraw(w/2,h*.55,h*.26,id,eq,{still:1}))}
