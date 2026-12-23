@@ -39,3 +39,6 @@ const enBox=id=>{const p=NK_POS[id];let h=2.4,w=h*p[3]/p[4];if(w>2.4){w=2.4;h=w*
 for(const[k,id]of Object.entries(EN)){if(!NK_POS[id])continue;const old=MON[k];nkPic(id);MON[k]=()=>{const im=nkPic(id);if(!im.complete||!im.naturalWidth)return old();const[w,h]=enBox(id);g.drawImage(im,-w/2,-h/2,w,h)}}
 // 妖怪の口の位置（妖怪の大きさに対する割合）。問題のビームはここから出る
 const yMouth=k=>{const id=EN[k],p=id&&NK_POS[id],im=id&&IMG[id];if(!p||!im||!im.naturalWidth)return[0,.45];const[w,h]=enBox(id);return[(p[0]-.5)*w,(p[1]-.5)*h]};
+// ステージの背景の絵（BG1〜BG5）。画面いっぱいにひろげ、はみ出した所は切る。絵が読めるまでは今までの背景
+const BGI=[1,2,3,4,5].map(i=>{const im=new Image();im.src=`img/BG${i}.webp`;return im});
+{const old=bg;bg=(s,dt)=>{const im=BGI[s];if(!im||!im.complete||!im.naturalWidth)return old(s,dt);const k=Math.max(W/im.naturalWidth,H/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k;g.drawImage(im,(W-w)/2,(H-h)*.6,w,h)}}
