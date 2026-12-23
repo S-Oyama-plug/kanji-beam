@@ -55,7 +55,7 @@ function segs(){$('s-gr').innerHTML=['1','2','3','4','5','6','jh','hd'].map(n=>`
 for(const k of['gr','sp','kb','bd','snd'])$('s-'+k).onclick=e=>{const b=e.target.closest('button');if(!b)return;if(k==='gr'&&S.gr!==b.dataset.v)S.unit=0;S[k]=b.dataset.v;save();home(true);$('s-'+k).querySelector(`[data-v="${S[k]}"]`).focus();if(k==='snd')tone(660,.1)};
 $('unit').onchange=e=>{S.unit=+e.target.value;save();home(true)};
 const bkey=()=>S.gr+'-'+S.unit;
-function home(keep){G=null;paused=false;stopListen();show('home');if(!keep)homeW++;
+function home(keep){G=null;paused=false;stopListen();show('home');if(!keep)homeW++;netMark();
  const l=lvOf(PR.xp),nx=PLANES.find(p=>p.lv>l),a=xpFor(l),b=xpFor(l+1);
  $('medal').innerHTML=`<i class="md"></i><strong>${wallet()}</strong>まい　<span style="color:#7ad0ff">Lv.<strong>${l}</strong></span><div class="bar x"><i style="width:${Math.min(100,(PR.xp-a)/(b-a)*100)}%"></i></div>${nx?`Lv.${nx.lv}で「${nx.n}」に乗れる`:'飛行機が全部そろった！'}<br>${wallet()>=GACHA?'ガチャを回せるよ！':`あと${GACHA-wallet()}まいでガチャ`}`;
  segs();const bk=PR.best[bkey()];$('bestTxt').textContent=`5分で何問読めるか、自己ベストに挑戦。${bk?`いまのベストは${bk}問。`:''}`;
@@ -262,13 +262,24 @@ function step(dt,SH){G.t+=dt;if(G.mt>0){G.mt-=dt;if(G.mt<=0)say('')}if(G.pt>0){G
 const ME=Object.assign({c:'',b:''},store.get('me',{}));
 const opts=(n,v)=>'<option value="">--</option>'+Array.from({length:n},(_,i)=>`<option${String(i+1)===v?' selected':''}>${i+1}</option>`).join('');
 $('kumi').innerHTML=opts(9,ME.c);$('ban').innerHTML=opts(45,ME.b);
-$('kumi').onchange=$('ban').onchange=()=>{if(!EP)ME.c=$('kumi').value;ME.b=$('ban').value;store.set('me',ME)};
+$('kumi').onchange=$('ban').onchange=()=>{if(!EP)ME.c=$('kumi').value;ME.b=$('ban').value;store.set('me',ME);netMark()};
+/* ---- 右上のボタン：学級コードで入る・違う端末で開く ---- */
+function netMark(){const ok=EP?codeOk():!!ME.c,e=$('net');e.classList.toggle('in',ok&&!!ME.b);
+ e.textContent=ok?(ME.b?`${ME.c}組 ${ME.b}番で入っています`:`${ME.c}組　番号を入れてね`):EP?'学級コードで入る':'組と番号を入れる';
+ if(!EP)$('lt').textContent='組と番号を入れる',$('lnote').textContent='組と出席番号を選ぶと、遊び終わったときに先生にわたす記録コードが出るよ。'}
+$('net').onclick=()=>{$('login').hidden=false;if(EP&&!codeOk()&&ME.k&&ME.k.length===6)checkClass();(EP&&!codeOk()?$('ccode'):$('ban')).focus()};
+$('lx').onclick=()=>{$('login').hidden=true;$('net').focus()};$('login').onclick=e=>{if(e.target===$('login'))$('login').hidden=true};
+const PAGE=/^https?:/.test(location.protocol)?location.href.split(/[?#]/)[0]:'';$('qb').hidden=!PAGE||typeof qrcode!=='function';
+$('qb').onclick=()=>{const Q=$('qr'),q=qrcode(0,'M');q.addData(PAGE);q.make();
+ Q.innerHTML=`<div><h2 class="t">違う端末で開く</h2><p>開きたい端末のカメラで、このQRコードを読みとってね。</p>${q.createSvgTag({cellSize:8,margin:32,scalable:true})}<p id="qu">${esc(PAGE)}</p><p>メダル・経験値・飾りは、端末ごとに別々になるよ。記録を先生に送るときは、開いた端末でも「学級コードで入る」から入ってね。</p><button class="go" id="qx">とじる</button></div>`;
+ Q.hidden=false;$('qx').onclick=()=>{Q.hidden=true;$('qb').focus()};$('qx').focus()};
+$('qr').onclick=e=>{if(e.target===$('qr'))$('qr').hidden=true};
 const EP=typeof window.KB_ENDPOINT==='string'&&/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(window.KB_ENDPOINT.trim())?window.KB_ENDPOINT.trim():'';
 async function api(body){const r=await fetch(EP,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),redirect:'follow'});if(!r.ok)throw'net';return r.json()}
-const cmsg=t=>$('cmsg').textContent=t;let ct=0;
+const cmsg=t=>{$('cmsg').textContent=t;netMark()};let ct=0;
 // 参加コードは、先生がその日に出す6けたの数字。日付が変わると使えなくなるので、端末に残っていても消す
 const codeOk=()=>!!(ME.k&&ME.c&&ME.d===today());
-async function checkClass(){const k=ME.k;if(!k)return cmsg('先生から今日の参加コード（6けた）を聞いて入れてね。');if(k.length<6)return cmsg('参加コードは6けたの数字です。');cmsg('参加コードを確かめています…');
+async function checkClass(){const k=ME.k;if(!k)return cmsg('先生から今日のコード（6けた）を聞いて入れてね。');if(k.length<6)return cmsg('コードは6けたの数字です。');cmsg('コードを確かめています…');
  try{const r=await api({a:'check',k});if(k!==ME.k)return;if(r.ok){ME.c=String(r.c);ME.d=today();store.set('me',ME);cmsg(`今日は${r.c}組の記録として先生に送ります。`);flush(false)}else{ME.c='';store.set('me',ME);cmsg(r.err==='locked'?'いまは確かめられません。しばらくしてから入れ直してください。':'このコードは使えません。今日のコードか、先生に確かめてください。')}}
  catch{cmsg('いまはつながりません。通信を確かめてください。記録はあとで送ります。')}}
 if(EP){$('kwrap').hidden=true;$('cwrap').hidden=false;if(!codeOk()){ME.k='';ME.c='';store.set('me',ME)}$('ccode').value=ME.k||'';if(codeOk())cmsg(`今日は${ME.c}組の記録として先生に送ります。`);else checkClass()}
@@ -276,15 +287,15 @@ $('ccode').oninput=()=>{const v=$('ccode').value.replace(/[０-９]/g,c=>String.
 const codeOut=(note,code)=>{$('recbox').hidden=false;$('codenote').textContent=note;$('code').hidden=$('copy').hidden=!code;if(code)$('code').value=code};
 let flushing=false;
 async function flush(showIt){if(!EP||flushing)return;const q=store.get('q',[]);if(!q.length)return;
- if(!codeOk()){if(showIt)codeOut('今日の参加コードが入っていないので、まだ送っていません。ホームで今日のコードを入れると、この記録も先生に届きます。');return}
+ if(!codeOk()){if(showIt)codeOut('今日の学級コードが入っていないので、まだ送っていません。ホームの右上の「学級コードで入る」から今日のコードを入れると、この記録も先生に届きます。');return}
  flushing=true;let more=false;
  try{const r=await api({a:'send',k:ME.k,r:q.slice(0,30)});if(!r.ok)throw r.err||'ng';const done=new Set(r.ids||[]);const left=store.get('q',[]).filter(x=>!done.has(x.i)&&!q.slice(0,30).some(y=>y.i===x.i));store.set('q',left);more=left.length>0;
   if(showIt)codeOut(`${ME.c}組${ME.b}番の記録を先生に送りました。`)}
- catch(e){if(e==='class'){ME.c='';store.set('me',ME);if(!$('home').hidden)checkClass()}if(showIt)codeOut(e==='class'?'参加コードが今日のものではないため、まだ送っていません。ホームで今日のコードを入れ直すと届きます。':'いまは送れませんでした。次にこのページを開いたとき、もう一度送ります。急ぐときは、下のコードをコピーして先生に送ってください。',$('code').value)}
+ catch(e){if(e==='class'){ME.c='';store.set('me',ME);if(!$('home').hidden)checkClass()}if(showIt)codeOut(e==='class'?'学級コードが今日のものではないため、まだ送っていません。ホームの右上の「学級コードで入る」から今日のコードを入れ直すと届きます。':'いまは送れませんでした。次にこのページを開いたとき、もう一度送ります。急ぐときは、下のコードをコピーして先生に送ってください。',$('code').value)}
  flushing=false;if(more)flush(false)}
 if(EP)setTimeout(()=>flush(false),1500);
 function sendRecord(g,ok){$('recbox').hidden=true;$('code').value='';if(g.mode==='prac'||!g.done.length)return;
- const id=EP?ME.b:ME.c&&ME.b;if(!id){codeOut(EP?'ホームで出席番号と今日の参加コードを入れると、記録が先生に届きます。':'ホームで組と出席番号を選ぶと、記録コードが出ます。');return}
+ const id=EP?ME.b:ME.c&&ME.b;if(!id){codeOut(EP?'ホームの右上の「学級コードで入る」から今日のコードと出席番号を入れると、記録が先生に届きます。':'ホームの右上のボタンから組と出席番号を選ぶと、記録コードが出ます。');return}
  const r={i:Date.now().toString(36)+Math.random().toString(36).slice(2,6),c:+ME.c||1,b:+ME.b,t:Math.round(Date.now()/1000),l:KAN(g.gr)?'g'+g.gr:g.gr,s:g.mode==='chal'?0:+S.sp,p:Math.min(1e6,g.score),o:Math.min(100,ok),n:Math.min(100,g.done.length),m:Math.min(100,g.max),x:[...new Set(g.done.filter(d=>!d.ok||d.miss).map(d=>d.w))].filter(w=>w.length<=10).slice(0,30),r:0};
  const all=store.get('rec',[]);all.push(r);store.set('rec',all.slice(-100));$('code').value=enc([r]);
  if(EP){codeOut('先生に記録を送っています…');const q=store.get('q',[]);q.push(r);store.set('q',q.slice(-100));flush(true)}else codeOut(`${ME.c}組${ME.b}番の記録です。コピーして先生に送ってください。`,$('code').value)}
