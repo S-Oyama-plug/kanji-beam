@@ -9,7 +9,7 @@
  *   ・引っこし（児童が「パスキーを作る」を押したときだけ、ゲームのデータを7日間あずかる）
  *
  * シート
- *   設定 … 先生用コード（B1）、学級コードの期間（B3）、出す学年（B4）、単元（B5）
+ *   設定 … 先生用コード（B1）、学級コードの期間（B3）、児童の学年（B4。メダルの数と、はじめに出す学年に使う）、単元（B5）
  *   学級コード … 学級コードと、その期限
  *   記録 … 届いた記録（1回遊ぶごとに1行）
  *   プレイ時間 … 届いたプレイ時間（1日ごとの秒数）
@@ -19,7 +19,7 @@
  */
 
 /** この受け取り口の版。変えたら数を上げて、新しいバージョンでデプロイし直す */
-const VERSION = 6;
+const VERSION = 7;
 
 const SH_CONF = '設定', SH_CODE = '学級コード', SH_REC = '記録';
 const C_HEAD = ['学級コード', '作成日時', 'メモ', '期限'];
@@ -63,7 +63,7 @@ function conf_() {
   }
   if (!String(s.getRange('A4').getValue())) {
     s.getRange('A3:B3').setValues([['学級コードの期間', '1か月']]);
-    s.getRange('A4').setValue('学年（小1〜小6、中学、難読。空なら児童が選ぶ）');
+    s.getRange('A4').setValue(A4_);
     s.getRange('A5').setValue('単元の番号（ここまで出す。空なら全部）');
   }
   return ready_.conf = s;
@@ -109,6 +109,7 @@ function doPost(e) {
       case 'pkc': return out_(pkc_(q));
       case 'pkg': return out_(pkg_(q));
       case 'cmk': return out_(teacher_(q, cmk_));
+      case 'cgr': return out_(teacher_(q, cgr_));
       case 'list': return out_(teacher_(q, list_));
       default: return out_({ ok: false, err: 'bad', v: VERSION });
     }
@@ -187,6 +188,13 @@ function current_(fresh) {
     return { k: k, d: now, u: u };
   });
 }
+/** 先生：児童の学年を決める（gr は 1〜6、jh、hd、空なら決めない）。下の学年の問題ではメダルが少なくなる */
+const A4_ = '児童の学年（小1〜小6、中学。メダルの数と、はじめに出す学年に使う。空なら決めない）';
+function cgr_(q) {
+  const name = Object.keys(GRADES).filter(function (n) { return GRADES[n] === q.gr; })[0] || '';
+  if (name || q.gr === '') conf_().getRange('A4:B4').setValues([[A4_, name]]);
+  return list_({ k: q.k });
+}
 /** 先生：期間を決めて、新しい学級コードにする */
 function cmk_(q) {
   if (PERIOD[q.per]) conf_().getRange('A3:B3').setValues([['学級コードの期間', PERIOD[q.per]]]);
@@ -235,7 +243,7 @@ function list_(q) {
     Object.keys(d).forEach(function (w) { const y = a.w[w] = a.w[w] || [0, 0]; y[0] += d[w][0]; y[1] += d[w][1]; });
   });
   const r = Object.keys(m).map(function (b) { const a = m[b]; a.w = ng_(a.w).slice(0, 10); return a; });
-  return { ok: true, cur: { k: c.k, u: sec(c.u), per: period_() }, cs: cs, k: k, r: r, p: times_(k) };
+  return { ok: true, cur: { k: c.k, u: sec(c.u), per: period_() }, cs: cs, k: k, r: r, p: times_(k), cg: grade_().gr };
 }
 
 /* プレイ時間。端末は、まだ送っていない分を「日付ごとの秒数」で送る。IDで見分けるので、2回届いても増えない */

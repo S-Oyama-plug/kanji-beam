@@ -63,7 +63,7 @@ function home(keep){G=null;paused=false;stopListen();show('home');if(!keep)homeW
  const ws=Object.values(PR.eq).filter(i=>KAZARI[i]);$('kzc').innerHTML=ws.length?ws.map(i=>`<img alt="${KAZARI[i].n}" title="${KAZARI[i].n}" src="${itemIcon(i)}">`).join(''):'<small>つけていない</small>';
  segs();const bk=PR.best[bkey()];$('bestTxt').textContent='5分チャレンジ・50問トライ';
  for(const x of $('modes').children)x.setAttribute('aria-pressed',x.dataset.m===S.mode);
- $('setb').innerHTML=`${grName(S.gr)}　${KAN(S.gr)&&S.unit?`${S.unit}. ${esc(TANGEN['g'+S.gr][S.unit-1])} まで`:'（全部）'}<small>速さ：${label('sp',S.sp)}　おして変える</small>`}
+ $('setb').innerHTML=`${grName(S.gr)}　${KAN(S.gr)&&S.unit?`${S.unit}. ${esc(TANGEN['g'+S.gr][S.unit-1])} まで`:'（全部）'}<small>速さ：${label('sp',S.sp)}　おして変える${gRate(S.gr)!==1?`　メダル×${gRate(S.gr)}`:''}</small>`}
 if(!['stage','chal','prac'].includes(S.mode))S.mode='stage';
 $('modes').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;tone(500,.05);S.mode=b.dataset.m;save();home(true)};
 $('go').onclick=()=>{tone(500,.05);if(S.mode==='stage')pickStage(S.gr,S.unit);else if(S.mode==='chal')chalSel();else start(S.mode,{})};
@@ -233,7 +233,7 @@ function finish(clear,quit){stopListen();const g=G;G=null;paused=false;$('pause'
  else if(g.mode==='chal'){const end=g.time<=0,k=g.gr+'-'+g.unit,b=PR.best[k]||0;t=`${ok}問 正解！`;md+=Math.floor(ok/5);
   if(end&&ok>b){PR.best[k]=ok;md+=5;t='自己ベスト更新！';s=`<b>${ok}問</b> 正解${b?`（前は${b}問）`:''}　`}else s=(end?'':'途中でやめたので、ベストには残りません　')+(b?`ベスト ${b}問　`:'');s+=`たおした妖怪 ${g.kills}体　`}
  else t=clear?'練習おわり！':'ここまで！';
- const u=PR.use;md+=g.gmd;const nb=md>0?Math.max(1,Math.round(md*nkBonus(u))):0;md+=nb;if(g.gok)s+=`ゲリラ成功 ${g.gok}問（メダル+${g.gmd}）　`;if(nb)s+=`なかまボーナス +${nb}まい　`;
+ const u=PR.use;md+=g.gmd;const gf=gRate(g.gr);if(gf!==1&&md>0){const m2=Math.max(1,Math.round(md*gf));s+=`${grName(g.gr)}の問題なので メダル×${gf}（${md}→${m2}まい）　`;md=m2}const nb=md>0?Math.max(1,Math.round(md*nkBonus(u))):0;md+=nb;if(g.gok)s+=`ゲリラ成功 ${g.gok}問（メダル+${g.gmd}）　`;if(nb)s+=`なかまボーナス +${nb}まい　`;
  PR.medal+=md;g.gainMd+=md;const cx0=PR.cx[u]||0,f0=nkForm(u),n0=nkName(u);PR.cx[u]=cx0+Math.max(0,PR.xp-g.xp0);const evo=nkForm(u)>f0;if(evo)nkPic(nkKey(u,nkForm(u)));save();const lv1=lvOf(PR.xp),newP=NK_ALL.filter(c=>c.r==='x'&&c.lv>lv0&&c.lv<=lv1);
  show('end');if(clear||g.mode==='chal')SE.clear();if(newP.length||evo)setTimeout(SE.lv,900);
  const HUE=['#ff4f6d','#ffb02e','#ffe14a','#2fd06b','#3fb6ff','#a45cff'];
@@ -301,12 +301,16 @@ function step(dt,SH){G.t+=dt;if(G.ph==='play'&&dt)KR.tick(dt);if(G.mt>0){G.mt-=d
 
 /* ---- 記録・プレイ時間・パスキー（kiroku.js。漢字パンチと同じしくみ） ---- */
 // 先生が「設定」シートで決めた学年・単元。変わったときだけ合わせる（そのあと児童が変えてもよい）
-function applyConf(c){if(!c)return;const k=c.gr+'-'+c.unit;if(S.conf===k)return;S.conf=k;if(/^([1-6]|jh|hd)$/.test(c.gr)){S.gr=c.gr;S.unit=KAN(c.gr)&&c.unit<=TANGEN['g'+c.gr].length?c.unit:0}save();if(!$('home').hidden)home(true)}
+function applyConf(c){if(!c)return;if(typeof c.gr==='string'&&S.cg!==c.gr){S.cg=c.gr;save();if(!$('home').hidden)home(true)}const k=c.gr+'-'+c.unit;if(S.conf===k)return;S.conf=k;if(/^([1-6]|jh|hd)$/.test(c.gr)){S.gr=c.gr;S.unit=KAN(c.gr)&&c.unit<=TANGEN['g'+c.gr].length?c.unit:0}save();if(!$('home').hidden)home(true)}
 /** 先生用：全ステージのクリア2、全部のなかま（いちばん上のレベル）とコスチューム */
 function fullData(){for(const gr of['1','2','3','4','5','6','jh','hd'])for(let u=0;u<=(KAN(gr)?TANGEN['g'+gr].length:0);u++)stages(gr,u).forEach((_,i)=>{PR.clear[gr+'-'+u+'-'+i]=2});
  PR.xp=Math.max(PR.xp,xpFor(Math.max(NK_MAX,...NK_ALL.map(c=>c.lv||1))));for(const c of NK_ALL){PR.cx[c.id]=Math.max(PR.cx[c.id]||0,nkXpFor(NK_MAX));if(c.r!=='x')PR.nk[c.id]=PR.nk[c.id]||1}
  KAZARI.forEach((_,i)=>{PR.item[i]=PR.item[i]||1});PR.medal=PR.used+Math.max(wallet(),9999);save();home(true)}
-KR.init({full:fullData,pre:'kbr-',api:(window.KB_ENDPOINT||'').trim(),page:/^https?:/.test(location.protocol)?location.href.split(/[?#]/)[0]:'',data:['kb-prog','kb-set'],used:()=>PR.plays>0||PR.xp>0,conf:applyConf});
+/* 児童の学年：先生用画面で決めた学年（学級コードで入った端末に届く）。届いていなければ config.js の KB_CLASS_GR。
+ その学年より下の問題ではメダルが少なく、上の問題では多くなる */
+const GORD=['1','2','3','4','5','6','jh','hd'],classGr=()=>S.cg||String(window.KB_CLASS_GR||''),
+ gRate=pg=>{const c=classGr();if(!c||GORD.indexOf(c)<0)return 1;const d=GORD.indexOf(String(pg))-GORD.indexOf(c);return d>0?1.5:d===0?1:d===-1?.5:.25};
+KR.init({grades:[['1','1年'],['2','2年'],['3','3年'],['4','4年'],['5','5年'],['6','6年'],['jh','中学']],gradeDef:String(window.KB_CLASS_GR||''),gradeNote:'この学年より下の学年の問題を遊ぶと、もらえるメダルが少なくなります（1つ下は半分、2つ以上下は4分の1）。上の学年の問題は1.5倍です。学級コードで入っている端末に伝わります。',full:fullData,pre:'kbr-',api:(window.KB_ENDPOINT||'').trim(),page:/^https?:/.test(location.protocol)?location.href.split(/[?#]/)[0]:'',data:['kb-prog','kb-set'],used:()=>PR.plays>0||PR.xp>0,conf:applyConf});
 /* 遊び終わったら、言葉ごとの正解・まちがいを数えて、記録に足す */
 function afterPlay(g,clear){PR.plays++;PR.kills+=g.kills||0;const k={};for(const d of g.done){const ok=d.ok&&!d.miss?0:1;for(const m of[PR.tm,k])(m[d.w]=m[d.w]||[0,0])[ok]++}save();
  KR.add({stage:'s',chal:'c',prac:'p'}[g.mode],grName(g.gr)+(g.unit?` ${g.unit}. ${TANGEN['g'+g.gr][g.unit-1]} まで`:''),g.mode==='stage'?clear?g.done.every(d=>d.ok&&!d.miss)?2:1:3:0,k)}
