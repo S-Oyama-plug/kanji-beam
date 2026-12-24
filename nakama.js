@@ -11,13 +11,15 @@ function nkForm(id){const c=NK[id],l=nkLv(PR.cx[id]);let f=0;for(let k=1;k<c.n.l
 // メダル集めのボーナス。レア度のもとの割合＋1レベルにつき1.5%（Lv.65でSRは+156%）
 const NK_BONUS={x:.1,n:.2,r:.4,s:.6},nkBonus=id=>NK[id]?NK_BONUS[NK[id].r]+.015*(nkLv(PR.cx[id])-1):0;
 const nkName=id=>NK[id].n[nkForm(id)];
+// 見た目に選んだ姿（進化前の姿も選べる）。強さ・ボーナス・ビームの派手さは nkForm（進化後）のまま
+const nkLook=id=>{const f=nkForm(id),l=PR.look&&PR.look[id];return Number.isInteger(l)&&l>=0&&l<f&&nkArt(id,l)?l:f},nkLookName=id=>NK[id].n[nkLook(id)];
 const nkHave=id=>{const c=NK[id];return c&&nkArt(id)&&(c.r==='x'?lvOf(PR.xp)>=c.lv:(PR.nk[id]||0)>0)};
 // 次の進化のレベル（ないときは0）
 const nkNext=id=>{const f=nkForm(id),c=NK[id];return f+1<c.n.length&&nkArt(id,f+1)?NK_FORM_LV[c.r][f+1]:0};
 const IMG={};
 function nkPic(key){let im=IMG[key];if(!im){im=IMG[key]=new Image();im.onload=()=>{try{const c=document.createElement('canvas'),w=c.width=im.naturalWidth,h=c.height=im.naturalHeight,x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,w,h).data,p=NK_POS[key],y0=Math.round(p[2]*h),y1=Math.min(h,y0+Math.round(h*.1));let s=0,n=0;for(let y=y0;y<y1;y++)for(let i=0;i<w;i++)if(d[(y*w+i)*4+3]>128){s+=i;n++}im.hx=n?s/n/w:.5}catch{im.hx=.5}if(window.nkLoaded)nkLoaded()};im.src='img/'+key+'.webp'}return im}
 // 絵の置き場所。x,y は真ん中、s は大きさの目安（絵の高さは s の3倍）
-function nkBox(x,y,s,id,still){const f=nkForm(id),key=nkKey(id,f),p=NK_POS[key],bob=calm||still?0:Math.sin(T*3)*s*.06;
+function nkBox(x,y,s,id,still){const f=nkForm(id),key=nkKey(id,nkLook(id)),p=NK_POS[key],bob=calm||still?0:Math.sin(T*3)*s*.06;
  let h=s*3,w=h*p[3]/p[4];if(w>s*3.4){w=s*3.4;h=w*p[4]/p[3]}
  const L=x-w/2,Tp=y+s*1.15-h+bob;return{f,key,p,L,Tp,w,h,bob,mx:L+p[0]*w,my:Tp+p[1]*h}}
 // なかまを描く。fire は口の光（0〜1）。口の位置を返す
@@ -34,7 +36,7 @@ function nkDraw(x,y,s,id,eq,o={}){if(!NK[id]||!nkArt(id))id='X01';const b=nkBox(
  if(o.fire>0){const[c1]=beamCol(eq),r=s*(.3+.12*b.f)*o.fire;g.save();g.globalAlpha=.8*o.fire;E(c1,b.mx,b.my,r,r);g.globalAlpha=o.fire;E('#fff',b.mx,b.my,r*.5,r*.5);g.restore()}
  return b}
 // 一覧用の小さな絵。絵がまだ読めていなければ絵のファイルをそのまま使う
-function nkIcon(id,eq){const k=nkKey(id,nkForm(id)),im=nkPic(k);if(!im.complete||!im.naturalWidth)return'img/'+k+'.webp';return icon('n'+k+JSON.stringify(eq||{}),150,130,(w,h)=>nkDraw(w/2,h*.55,h*.26,id,eq,{still:1}))}
+function nkIcon(id,eq){const k=nkKey(id,nkLook(id)),im=nkPic(k);if(!im.complete||!im.naturalWidth)return'img/'+k+'.webp';return icon('n'+k+JSON.stringify(eq||{}),150,130,(w,h)=>nkDraw(w/2,h*.55,h*.26,id,eq,{still:1}))}
 // 敵の妖怪の絵（E01〜E05）。絵が読めるまでは、今までのキャンバスの絵を使う
 const EN={lantern:'E01',umi:'E02',tanuki:'E03',yuki:'E04',oni:'E05'};
 const enBox=id=>{const p=NK_POS[id];let h=2.4,w=h*p[3]/p[4];if(w>2.4){w=2.4;h=w*p[4]/p[3]}return[w,h]};
