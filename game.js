@@ -99,7 +99,7 @@ window.nkLoaded=()=>{if(!$('gacha').hidden)$('gv').innerHTML=`<img alt="いま�
 const machine=()=>`<svg viewBox="0 0 200 260" aria-hidden="true"><rect x="40" y="150" width="120" height="100" rx="14" fill="#e0457f" stroke="#17131f" stroke-width="6"/><circle cx="100" cy="85" r="75" fill="#bfeaff" stroke="#17131f" stroke-width="6"/>${[[70,70,'#ffe14a'],[115,60,'#ff5a7a'],[90,110,'#2fd06b'],[130,100,'#3fb6ff'],[60,115,'#a45cff'],[100,40,'#ff7a1a']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="17" fill="${c}" stroke="#17131f" stroke-width="4"/>`).join('')}<circle cx="100" cy="195" r="24" fill="#fff" stroke="#17131f" stroke-width="5"/><rect x="88" y="190" width="24" height="10" rx="4" fill="#17131f"/><rect x="72" y="228" width="56" height="14" rx="6" fill="#17131f"/></svg>`;
 let gGot=-1;
 let GT='k';
-function gacha(t){if(t==='k'||t==='n')GT=t;show('gacha');$('gres').hidden=true;const w=wallet();$('gm').innerHTML=machine();$('gv').innerHTML=`<img alt="いまのなかま" src="${nkIcon(PR.use,PR.eq)}">`;$('gw').innerHTML=`<i class="md"></i>使えるメダル ${w}まい`;$('gp').disabled=w<GACHA;
+function gacha(t){if(t==='k'||t==='n')GT=t;show('gacha');$('gres').hidden=true;const w=wallet();$('gm').innerHTML=machine();$('gv').innerHTML=`<img alt="いまのなかま" src="${nkIcon(PR.use,PR.eq)}">`;$('gw').innerHTML=`<i class="md"></i>使えるメダル ${w}まい`;$('gp').disabled=w<GACHA;$('gp10').disabled=w<GACHA*9;
  $('gh').textContent=(w<GACHA?`あと${GACHA-w}まいで回せるよ。`:'')+'コスチュームか、なかまが出る。レアとSRのなかまは出にくい。同じなかまがまた出ると、そのなかまの経験値が100ふえる。';
  $('gtk').textContent=`コスチューム ${kinds()}/${LAST}`;$('gtn').textContent=`なかま ${NK_ALL.filter(c=>nkHave(c.id)).length}/${NK_ALL.length}`;$('gtk').setAttribute('aria-pressed',GT==='k');$('gtn').setAttribute('aria-pressed',GT==='n');
  $('glist').hidden=GT!=='k';$('nlist').hidden=GT!=='n';const u=PR.use;
@@ -112,10 +112,18 @@ $('gtab').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;tone(500
 $('nlist').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;PR.use=b.dataset.id;nkPic(nkKey(PR.use,nkForm(PR.use)));save();tone(880,.08);const t=$('gacha').scrollTop;gacha();$('gacha').scrollTop=t};
 $('glist').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i,t=$('gacha').scrollTop;wear(i,PR.eq[KAZARI[i].s]!==i);gacha();$('gacha').scrollTop=t};
 function gshow(i,isNew){gGot=i;if(typeof i==='string'){const c=NK[i];$('gr1').innerHTML=`<img alt="" src="${nkIcon(i)}">`;$('gr2').textContent=nkName(i);$('gr3').textContent=(isNew?`新しいなかま！（${RARE[c.r]}）`:`もう持っているよ（×${PR.nk[i]}）　経験値+100`)+(c.n.length>1?`　${c.n.length}段階まで進化する`:'');$('gwear').textContent='いっしょに戦う';$('gwear').hidden=PR.use===i;$('gres').hidden=false;isNew||c.r!=='n'?SE.lv():SE.ng();return}$('gwear').textContent='つける';const z=KAZARI[i];$('gr1').innerHTML=`<img alt="" src="${itemIcon(i)}">`;$('gr2').textContent=z.n;$('gr3').textContent=(z.sp?'コンプリートおめでとう！ 特別なコスチュームだ！':isNew?`新しいコスチューム！（${kinds()}/${LAST}）`:`もう持っているよ（×${PR.item[i]}）`)+`　つける場所：${SLOTS[z.s]}`;$('gwear').hidden=PR.eq[z.s]===i;$('gres').hidden=false;z.sp||isNew?SE.lv():SE.ng()}
-$('gp').onclick=()=>{if(wallet()<GACHA)return;PR.used+=GACHA;const all=[...Array(LAST).keys(),...NK_GACHA.map(c=>c.id)],has=k=>typeof k==='number'?PR.item[k]:PR.nk[k],nw=all.filter(k=>!has(k));
+// 1回ぶん引く（重さとSR1%の決まりは同じ）
+function gdraw(){const all=[...Array(LAST).keys(),...NK_GACHA.map(c=>c.id)],has=k=>typeof k==='number'?PR.item[k]:PR.nk[k],nw=all.filter(k=>!has(k));
  const L=nw.length&&PR.dup>=PITY?nw:all,isS=k=>typeof k==='string'&&NK[k].r==='s',w0=k=>typeof k==='number'?1:GW[NK[k].r],base=L.filter(k=>!isS(k)).reduce((a,k)=>a+w0(k),0),nS=L.filter(isS).length,wS=nS?(base?base*SR_P/(1-SR_P)/nS:1):0,wt=k=>isS(k)?wS:w0(k);let r=Math.random()*L.reduce((a,k)=>a+wt(k),0),i=L[L.length-1];for(const k of L){r-=wt(k);if(r<0){i=k;break}}
- const isNew=!has(i);PR.dup=isNew?0:PR.dup+1;if(typeof i==='number')PR.item[i]=(PR.item[i]||0)+1;else{PR.nk[i]=(PR.nk[i]||0)+1;if(!isNew)PR.cx[i]=(PR.cx[i]||0)+100;nkPic(nkKey(i,nkForm(i)))}save();$('gp').disabled=true;$('gm').className='';void $('gm').offsetWidth;$('gm').className='sp';tone(300,.4,'triangle',900,.15);setTimeout(()=>{gacha();gshow(i,isNew)},calm?0:550)};
-const gnext=()=>{$('gres').hidden=true;if(kinds()===LAST&&!PR.item[LAST]){PR.item[LAST]=1;save();gacha();gshow(LAST,true)}else gacha()};
+ const isNew=!has(i);PR.dup=isNew?0:PR.dup+1;if(typeof i==='number')PR.item[i]=(PR.item[i]||0)+1;else{PR.nk[i]=(PR.nk[i]||0)+1;if(!isNew)PR.cx[i]=(PR.cx[i]||0)+100;nkPic(nkKey(i,nkForm(i)))}return{i,isNew}}
+const gspin=f=>{save();$('gp').disabled=$('gp10').disabled=true;$('gm').className='';void $('gm').offsetWidth;$('gm').className='sp';tone(300,.4,'triangle',900,.15);setTimeout(f,calm?0:550)};
+$('gp').onclick=()=>{if(wallet()<GACHA)return;PR.used+=GACHA;const{i,isNew}=gdraw();gspin(()=>{gacha();gshow(i,isNew)})};
+// 10連：9回ぶんのメダルで10回
+$('gp10').onclick=()=>{if(wallet()<GACHA*9)return;PR.used+=GACHA*9;const R=Array.from({length:10},gdraw);gspin(()=>{gacha();gshow10(R)})};
+function gshow10(R){gGot=null;const nw=R.filter(x=>x.isNew).length,best=R.find(x=>typeof x.i==='string'&&NK[x.i].r==='s')?'SR':R.find(x=>typeof x.i==='string'&&NK[x.i].r==='r')?'レア':'';
+ $('gr1').innerHTML=`<div class="g10">${R.map(({i,isNew})=>{const n=typeof i==='string',r=n?NK[i].r:'';return`<div class="${r==='s'?'sr':r==='r'?'rr':''}"><img alt="" src="${n?nkIcon(i):itemIcon(i)}"><span>${esc(n?nkName(i):KAZARI[i].n)}</span>${isNew?'<b>NEW</b>':''}${n&&r!=='n'?`<i>${RARE[r]}</i>`:''}</div>`}).join('')}</div>`;
+ $('gr2').textContent='10連の結果';$('gr3').textContent=`新しいもの ${nw}こ`+(best?`　${best}が出た！`:'')+'　同じなかまが出たら経験値+100';$('gwear').hidden=true;$('gres').hidden=false;$('gres').classList.add('w10');nw||best?SE.lv():SE.ng()}
+const gnext=()=>{$('gres').hidden=true;$('gres').classList.remove('w10');if(kinds()===LAST&&!PR.item[LAST]){PR.item[LAST]=1;save();gacha();gshow(LAST,true)}else gacha()};
 const GW={n:1,r:.5},SR_P=.01; // SRは合計1%。残りはコスチューム・ノーマル1、レア0.5の重み
 $('gwear').onclick=()=>{if(typeof gGot==='string'){PR.use=gGot;save()}else wear(gGot,true);gnext()};$('gclose').onclick=gnext;
 
