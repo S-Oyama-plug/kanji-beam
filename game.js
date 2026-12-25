@@ -156,7 +156,7 @@ const add=s=>{if(!playing()||buf.length>40)return;if(s==='゛'||s==='゜')return
 const del=()=>{const t=conv(buf);t.pop();buf=t.map(x=>x.raw).join('');drawBuf()};
 function drawBuf(){const b=$('buf');b.textContent='';if(!buf){const q=G&&G.cur,h=q&&G.hint?q.y[0].slice(0,G.hint)+'…':'';const s=document.createElement('small');s.textContent=h?'ヒント：'+h:S.kb==='v'?'声で答えてね':'読みを入力';b.append(s);return}
  for(const t of conv(buf)){if(t.p){const i=document.createElement('i');i.textContent=t.k;b.append(i)}else b.append(t.k)}}
-addEventListener('keydown',e=>{if(!G||$('game').hidden)return;if(e.key==='Escape'){e.preventDefault();return pause(!paused)}
+addEventListener('keydown',e=>{if(!G||$('game').hidden)return;FT=null;if(e.key==='Escape'){e.preventDefault();return pause(!paused)}
  if(paused||e.ctrlKey||e.metaKey||e.altKey)return;
  if(!$('ans').hidden){if(e.key==='Enter'||e.code==='Space'){e.preventDefault();if(!e.repeat)ansNext()}return}
  if(e.key==='Enter'||e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();if(!e.repeat)fire();return}
@@ -165,10 +165,36 @@ addEventListener('keydown',e=>{if(!G||$('game').hidden)return;if(e.key==='Escape
  if(S.kb==='k'){const m=JIS[e.code];if(m){e.preventDefault();add(m[e.shiftKey?1:0])}return}
  let k=e.key.length===1?e.key.toLowerCase():/^Key[A-Z]$/.test(e.code)?e.code[3].toLowerCase():e.code==='Minus'?'-':'';
  if(/^[a-z'-]$/.test(k)){e.preventDefault();add(k)}});
-{const cols=['わをんー゛','らりるれろ','や ゆ よ','まみむめも','はひふへほ','なにぬねの','たちつてと','さしすせそ','かきくけこ','あいうえお'];let h='';
-for(let r=0;r<5;r++)for(const c of cols){const k=c[r];h+=k===' '?'<span></span>':k==='゛'?'<button class="v2" data-c="cyc" aria-label="濁点・半濁点・小さい字">゛゜小</button>':`<button data-c="${k}">${k}</button>`}
-$('board').innerHTML=h}
-$('board').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();if(b.dataset.c==='cyc'){if(playing())mod('cyc')}else add(b.dataset.c)});
+/* ---- 読みの入力：まなびタウンと同じ。かな入力（スマホと同じ12のキー。フリックもできる）、ローマ字入力、五十音入力の3つを切りかえる ---- */
+const KM=[['kn','かな入力'],['rm','ローマ字入力'],['gj','五十音入力']];
+let kMode=(()=>{try{const v=localStorage.getItem('kb-kana');return KM.some(m=>m[0]===v)?v:'gj'}catch{return'gj'}})();
+/* 五十音は、教科書の表と同じで、右から あ行・か行… とならぶ */
+const GJ=['あいうえお','かきくけこ','さしすせそ','たちつてと','なにぬねの','はひふへほ','まみむめも','や　ゆ　よ','らりるれろ','わ　を　ん'],
+/* かな入力のキー。[まん中, 左, 上, 右, 下] */
+FK=['あいうえお','かきくけこ','さしすせそ','たちつてと','なにぬねの','はひふへほ','まみむめも','や　ゆ　よ','らりるれろ','わをんー　'],DKT={},HDT={},SMT={};
+for(const g of['かが','きぎ','くぐ','けげ','こご','さざ','しじ','すず','せぜ','そぞ','ただ','ちぢ','つづ','てで','とど','はば','ひび','ふぶ','へべ','ほぼ'])DKT[g[0]]=g[1];
+for(const g of['はぱ','ひぴ','ふぷ','へぺ','ほぽ'])HDT[g[0]]=g[1];for(const g of['やゃ','ゆゅ','よょ','つっ'])SMT[g[0]]=g[1];
+const KBASE={};for(const t of[DKT,HDT,SMT])for(const k in t)KBASE[t[k]]=k;
+/* 最後の字に、゛や゜を付ける、小さくする。もう一度おすと、もとにもどる */
+function kMark(t){if(!playing())return;const r=read(buf),l=r.slice(-1),b=KBASE[l]||l,n=t[b];if(!n)return;FT=null;buf=r.slice(0,-1)+(l===n?b:n);drawBuf()}
+/* かな入力で、同じキーを続けておしたときに字を送る。FT は、いま送っているキーの番号と何番めか */
+let FT=null;
+function fTap(r,d){if(!playing())return;const L=[...FK[r]].filter(c=>c!=='　');if(d>0){const c=FK[r][d];FT=null;if(c!=='　')add(c);return}
+ if(FT&&FT.r===r&&buf.length===FT.n){FT.i=(FT.i+1)%L.length;buf=buf.slice(0,-1)+L[FT.i];drawBuf()}else{add(L[0]);FT={r,i:0,n:buf.length}}}
+function kPad(){const tab=`<div class="ktab" role="group" aria-label="入力のしかた">${KM.map(([k,n])=>`<button data-km="${k}" aria-pressed="${k===kMode}">${n}</button>`).join('')}</div>`,dl='<button class="kd" data-kx="del">けす</button>',ok='<button class="ok" data-kx="ok">うつ</button>';
+ if(kMode==='kn'){const fk=r=>{const f=FK[r],q=(i,c)=>f[i]&&f[i]!=='　'?`<i class="${c}">${f[i]}</i>`:'';return`<button class="fk" data-fk="${r}" aria-label="${f.replace(/　/g,'')}"><b>${f[0]}</b>${q(1,'l')}${q(2,'up')}${q(3,'r')}${q(4,'d')}</button>`};
+  return`<div class="kp">${tab}<div class="fp">${fk(0)}${fk(1)}${fk(2)}${dl}${fk(3)}${fk(4)}${fk(5)}<button class="kd" data-kx="nx">つぎの字</button>${fk(6)}${fk(7)}${fk(8)}<button class="ok tall" data-kx="ok">うつ</button><button class="kd" data-kx="cyc">゛゜小</button>${fk(9)}<span></span></div><p class="kh">くり返しおすと「か→き→く」とかわる。字のほうへ指をすべらせてもよい</p></div>`}
+ if(kMode==='rm')return`<div class="kp">${tab}<div class="rp">${['QWERTYUIOP','ASDFGHJKL-','ZXCVBNM'].map((r,i)=>`<div class="r${i}">${[...r].map(c=>`<button data-rk="${c.toLowerCase()}" class="${/[AIUEO]/.test(c)?'vw':''}">${c==='-'?'ー':c}</button>`).join('')}${i===2?dl:''}</div>`).join('')}</div>${ok}<p class="kh">「ん」は NN。小さい「っ」は、つぎの字を2回（きって＝KITTE）</p></div>`;
+ return`<div class="kp">${tab}<div class="gj">${GJ.map((r,i)=>`<div class="${i%2?'e':''}" style="grid-column:${10-i}">${[...r].map(c=>c==='　'?'<span></span>':`<button data-kc="${c}">${c}</button>`).join('')}</div>`).join('')}</div><div class="gf"><button class="kd" data-kx="dk">゛<small>が・ざ</small></button><button class="kd" data-kx="hd">゜<small>ぱ・ぴ</small></button><button class="kd" data-kx="sm">小<small>っ・ゃ</small></button><button class="kd" data-kc="ー">ー<small>のばす</small></button>${dl}${ok}</div></div>`}
+/* キーは、指をはなすのを待たずに、押した瞬間に入る */
+const kTap=(root,sel,f)=>root.querySelectorAll(sel).forEach(e=>{e.onpointerdown=x=>{if(x.button)return;x.preventDefault();e.classList.add('pr');setTimeout(()=>e.classList.remove('pr'),110);f(e)};e.onclick=x=>{if(!x.detail)f(e)}});
+function kOn(){FT=null;const B=$('board'),X={del:()=>{FT=null;del()},ok:()=>fire(),nx:()=>{FT=null},cyc:()=>{FT=null;if(playing())mod('cyc')},dk:()=>kMark(DKT),hd:()=>kMark(HDT),sm:()=>kMark(SMT)};
+ B.querySelectorAll('[data-km]').forEach(e=>e.onclick=()=>{kMode=e.dataset.km;try{localStorage.setItem('kb-kana',kMode)}catch{}B.innerHTML=kPad();kOn()});
+ kTap(B,'[data-kc]',e=>{FT=null;add(e.dataset.kc)});kTap(B,'[data-kx]',e=>X[e.dataset.kx]());kTap(B,'[data-rk]',e=>{FT=null;add(e.dataset.rk)});
+ B.querySelectorAll('[data-fk]').forEach(b=>{const r=+b.dataset.fk;let p=null,d=0,o=null;/* 押した瞬間に1つ目の字を入れ、指をすべらせたら、その字に入れかえる */const back=()=>{buf=o.s;FT=o.f&&{...o.f}},dir=e=>{const x=e.clientX-p[0],y=e.clientY-p[1];return Math.hypot(x,y)<22?0:Math.abs(x)>Math.abs(y)?x<0?1:3:y<0?2:4},end=()=>{p=null;b.removeAttribute('data-d')};
+  b.onpointerdown=e=>{if(e.button)return;e.preventDefault();b.setPointerCapture(e.pointerId);if(!playing())return;p=[e.clientX,e.clientY];d=0;b.dataset.d=0;o={s:buf,f:FT&&{...FT}};fTap(r,0)};
+  b.onpointermove=e=>{if(!p||!playing())return;const n=dir(e);if(n===d)return;d=n;b.dataset.d=d;back();fTap(r,d);drawBuf()};b.onpointerup=()=>{if(p)end()};b.onpointercancel=()=>{if(p&&playing()){back();drawBuf()}end()}})}
+$('board').innerHTML=kPad();kOn();
 const tap=(id,f)=>$(id).onclick=()=>{$(id).blur();f()};
 
 /* ---- 声で答える（ブラウザの音声認識が使える端末だけ） ---- */
@@ -205,7 +231,7 @@ function start(mode,o){const gr=o.gr||S.gr,unit=o.unit??S.unit;let q;
  lastStart=[mode,o];stopListen();
  G={mode,gr,unit,stage:o.stage,custom:!!o.list,q,qi:-1,n:0,life:3,score:0,combo:0,max:0,done:[],ph:'',t:0,p:0,hint:0,lim:mode==='prac'?0:+S.sp,time:300,world:mode==='stage'?o.stage%5:mode==='chal'?0:0|rnd(5),xp0:PR.xp,md0:wallet(),gainMd:0,mt:0,pt:0,yx:0,yh:0,hpMax:mode==='chal'?10:q.length,hp:0,kills:0,ta:mode==='chal'&&!!o.ta,gmd:0,gok:0};if(G.ta)G.time=0;ALOG.log('kanji-beam',mode==='stage'?'ステージ':mode==='prac'?'練習':G.ta?'50問トライ':'5分チャレンジ',grName(gr)+(KAN(gr)&&+unit?` 単元${unit}まで`:'')+(mode==='stage'?` ステージ${+o.stage+1}`:''));
  if(PR.day!==today()){PR.day=today();PR.medal+=3;G.gainMd+=3;G.daily=1;save()}
- paused=false;parts=[];beam=null;show('game');$('pause').hidden=$('ans').hidden=true;$('board').hidden=S.bd!=='1';$('band').textContent='';micUI();intro()}
+ paused=false;parts=[];beam=null;show('game');$('pause').hidden=$('ans').hidden=true;$('board').hidden=S.bd!=='1';$('panel').classList.toggle('pad',S.bd==='1');$('band').textContent='';micUI();intro()}
 function intro(){G.ph='intro';G.t=0;G.hp=G.hpMax;G.cur=null;$('card').hidden=true;buf='';drawBuf();SE.stage();
  const s=ST[G.world];pop(G.mode==='stage'?`ステージ${G.stage+1}`:G.mode==='chal'?`${G.kills?'つぎの妖怪':'スタート'}`:'練習',G.mode==='prac'?'#8fe39b':'#ffe14a',`${s.n}　${s.y}があらわれた！`);hud()}
 // ゲリラ：ときどき1つ上の学年の問題が出る。正解するとメダルがたくさんもらえる（ステージと5分チャレンジだけ）
