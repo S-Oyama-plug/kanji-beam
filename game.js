@@ -49,10 +49,10 @@ const SE={ok(){tone(1400,.18,'sawtooth',300);tone(160,.4,'triangle',40,.25,.12);
 /* ---- ホーム ---- */
 let homeW=0,G=null;
 function segs(){$('s-gr').innerHTML=['1','2','3','4','5','6','jh','hd'].map(n=>`<button data-v="${n}" aria-pressed="${S.gr==n}">${grName(n)}</button>`).join('');
- for(const k of['sp','kb','bd','snd']){const L=k==='sp'?OPT.sp.slice(1):OPT[k];$('s-'+k).innerHTML=L.map(([v,n])=>`<button data-v="${v}" aria-pressed="${S[k]===v}">${n}</button>`).join('')}
+ for(const k of['sp','snd']){const L=k==='sp'?OPT.sp.slice(1):OPT[k];$('s-'+k).innerHTML=L.map(([v,n])=>`<button data-v="${v}" aria-pressed="${S[k]===v}">${n}</button>`).join('')}
  $('unitbox').hidden=!KAN(S.gr);if(KAN(S.gr))$('unit').innerHTML=`<option value="0">えらばない（${S.gr}年の漢字全部）</option>`+TANGEN['g'+S.gr].map((t,i)=>`<option value="${i+1}"${S.unit===i+1?' selected':''}>${i+1}. ${esc(t)} まで</option>`).join('');
  const n=pool(S.gr,S.unit).length;$('pn').textContent=`${n}問`+(mixed(S.gr,S.unit)?`（習った漢字が少ないので、${S.gr-1}年の問題もまぜます）`:'')}
-for(const k of['gr','sp','kb','bd','snd'])$('s-'+k).onclick=e=>{const b=e.target.closest('button');if(!b)return;if(k==='gr'&&S.gr!==b.dataset.v)S.unit=0;S[k]=b.dataset.v;save();home(true);$('s-'+k).querySelector(`[data-v="${S[k]}"]`).focus();if(k==='snd')tone(660,.1)};
+for(const k of['gr','sp','snd'])$('s-'+k).onclick=e=>{const b=e.target.closest('button');if(!b)return;if(k==='gr'&&S.gr!==b.dataset.v)S.unit=0;S[k]=b.dataset.v;save();home(true);$('s-'+k).querySelector(`[data-v="${S[k]}"]`).focus();if(k==='snd')tone(660,.1)};
 $('unit').onchange=e=>{S.unit=+e.target.value;save();home(true)};
 const bkey=()=>S.gr+'-'+S.unit;
 function home(keep){G=null;paused=false;stopListen();show('home');if(!keep)homeW++;KR.mark();
@@ -154,7 +154,7 @@ let buf='',paused=false,beam=null;
 const playing=()=>G&&!paused&&G.ph==='play';
 const add=s=>{if(!playing()||buf.length>40)return;if(s==='゛'||s==='゜')return mod(s);buf+=s;SE.key();drawBuf()};
 const del=()=>{const t=conv(buf);t.pop();buf=t.map(x=>x.raw).join('');drawBuf()};
-function drawBuf(){const b=$('buf');b.textContent='';if(!buf){const q=G&&G.cur,h=q&&G.hint?q.y[0].slice(0,G.hint)+'…':'';const s=document.createElement('small');s.textContent=h?'ヒント：'+h:S.kb==='v'?'声で答えてね':'読みを入力';b.append(s);return}
+function drawBuf(){const b=$('buf');b.textContent='';if(!buf){const q=G&&G.cur,h=q&&G.hint?q.y[0].slice(0,G.hint)+'…':'';const s=document.createElement('small');s.textContent=h?'ヒント：'+h:'読みを入力';b.append(s);return}
  for(const t of conv(buf)){if(t.p){const i=document.createElement('i');i.textContent=t.k;b.append(i)}else b.append(t.k)}}
 addEventListener('keydown',e=>{if(!G||$('game').hidden)return;FT=null;if(e.key==='Escape'){e.preventDefault();return pause(!paused)}
  if(paused||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -162,7 +162,7 @@ addEventListener('keydown',e=>{if(!G||$('game').hidden)return;FT=null;if(e.key==
  if(e.key==='Enter'||e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();if(!e.repeat)fire();return}
  if(e.code==='Backspace'){e.preventDefault();return del()}
  if(e.code==='Space'){e.preventDefault();if(!e.repeat)fire();return} // スペースキーもエンターと同じ「うつ」
- if(S.kb==='k'){const m=JIS[e.code];if(m){e.preventDefault();add(m[e.shiftKey?1:0])}return}
+ if(kMode==='kn'){const m=JIS[e.code];if(m){e.preventDefault();add(m[e.shiftKey?1:0])}return}
  let k=e.key.length===1?e.key.toLowerCase():/^Key[A-Z]$/.test(e.code)?e.code[3].toLowerCase():e.code==='Minus'?'-':'';
  if(/^[a-z'-]$/.test(k)){e.preventDefault();add(k)}});
 /* ---- 読みの入力：まなびタウンと同じ。かな入力（スマホと同じ12のキー。フリックもできる）、ローマ字入力、五十音入力の3つを切りかえる ---- */
@@ -200,7 +200,7 @@ const tap=(id,f)=>$(id).onclick=()=>{$(id).blur();f()};
 /* ---- 声で答える（ブラウザの音声認識が使える端末だけ） ---- */
 let rec=null,listening=false;
 const clean=t=>hira(String(t).replace(/[\s。、．，,.!?！？「」]/g,''));
-function micUI(){$('mic').hidden=S.kb!=='v';$('mic').textContent=listening?'きいています…':'話して答える';$('mic').classList.toggle('on',listening)}
+function micUI(){$('mic').hidden=!SR;$('mic').textContent=listening?'きいています…':'話して答える';$('mic').classList.toggle('on',listening)}
 function stopListen(){if(rec&&listening){try{rec.abort()}catch{}}listening=false;micUI()}
 function listen(){if(!SR||!playing())return;if(listening){try{rec.stop()}catch{}return}
  const q=G.cur;rec=new SR();rec.lang='ja-JP';rec.interimResults=true;rec.maxAlternatives=5;rec.continuous=false;listening=true;micUI();
@@ -231,7 +231,7 @@ function start(mode,o){const gr=o.gr||S.gr,unit=o.unit??S.unit;let q;
  lastStart=[mode,o];stopListen();
  G={mode,gr,unit,stage:o.stage,custom:!!o.list,q,qi:-1,n:0,life:3,score:0,combo:0,max:0,done:[],ph:'',t:0,p:0,hint:0,lim:mode==='prac'?0:+S.sp,time:300,world:mode==='stage'?o.stage%5:mode==='chal'?0:0|rnd(5),xp0:PR.xp,md0:wallet(),gainMd:0,mt:0,pt:0,yx:0,yh:0,hpMax:mode==='chal'?10:q.length,hp:0,kills:0,ta:mode==='chal'&&!!o.ta,gmd:0,gok:0};if(G.ta)G.time=0;ALOG.log('kanji-beam',mode==='stage'?'ステージ':mode==='prac'?'練習':G.ta?'50問トライ':'5分チャレンジ',grName(gr)+(KAN(gr)&&+unit?` 単元${unit}まで`:'')+(mode==='stage'?` ステージ${+o.stage+1}`:''));
  if(PR.day!==today()){PR.day=today();PR.medal+=3;G.gainMd+=3;G.daily=1;save()}
- paused=false;parts=[];beam=null;show('game');$('pause').hidden=$('ans').hidden=true;$('board').hidden=S.bd!=='1';$('panel').classList.toggle('pad',S.bd==='1');$('band').textContent='';micUI();intro()}
+ paused=false;parts=[];beam=null;show('game');$('pause').hidden=$('ans').hidden=true;$('board').hidden=false;$('panel').classList.add('pad');$('band').textContent='';micUI();intro()}
 function intro(){G.ph='intro';G.t=0;G.hp=G.hpMax;G.cur=null;$('card').hidden=true;buf='';drawBuf();SE.stage();
  const s=ST[G.world];pop(G.mode==='stage'?`ステージ${G.stage+1}`:G.mode==='chal'?`${G.kills?'つぎの妖怪':'スタート'}`:'練習',G.mode==='prac'?'#8fe39b':'#ffe14a',`${s.n}　${s.y}があらわれた！`);hud()}
 // ゲリラ：ときどき1つ上の学年の問題が出る。正解するとメダルがたくさんもらえる（ステージと5分チャレンジだけ）
